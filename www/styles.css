@@ -633,6 +633,13 @@ label,
   color: var(--metro-nav-text);
   font-size: 0.78rem;
   margin-right: 8px;
+  line-height: 1.35;
+  display: inline-block;
+}
+
+/* Second row, so naming the late lines does not widen the navbar */
+.source-tag-lag {
+  display: block;
 }
 
 .source-tag a {

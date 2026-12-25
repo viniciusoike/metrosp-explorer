@@ -539,9 +539,10 @@ function(request) {
                 )
               ),
               tags$li(
-                sprintf(
-                  "A fonte ainda não publicou os meses posteriores a %s",
-                  fmt_month_pt(DATA_MAX)
+                paste0(
+                  "Dados disponíveis até ",
+                  fmt_month_pt(DATA_MAX),
+                  if (!is.null(LAGGING_LINES)) paste0(" (", LAGGING_LINES, ")")
                 )
               )
             )
@@ -563,7 +564,10 @@ function(request) {
           href = "https://viniciusoike.github.io/metrosp/",
           target = "_blank",
           "{metrosp}"
-        )
+        ),
+        if (!is.null(LAGGING_LINES)) {
+          tags$span(class = "source-tag-lag", LAGGING_LINES)
+        }
       )
     ),
     # EKIO credit badge: swap the src to "ekio-badge.svg" for the

@@ -4344,7 +4344,7 @@
       "checksum": "06ff7410c411eb6109f0cd4998c240d2"
     },
     ".github/workflows/app-checks.yaml": {
-      "checksum": "89b84747e0875f19981171d1f877776f"
+      "checksum": "732cd6dc9144e6ef2ae75c9b44c76653"
     },
     ".omx/logs/omx-2026-10-02.jsonl": {
       "checksum": "6bbc672b7b60caf2ab05ef48a37d4a2a"
@@ -4488,10 +4488,10 @@
       "checksum": "053868db2f40982404cfced3ff2dd3f4"
     },
     "data/forecast-quantiles.csv": {
-      "checksum": "41e54e4fc5b8fc82a0550e2d64a35ebd"
+      "checksum": "cba65dfffbac4d36e9bf6f313b90220c"
     },
     "global.R": {
-      "checksum": "f38c68f3fee89448661b3cf8bfe21f26"
+      "checksum": "cb37eac40d8c6fdd9b02dff6ff02c558"
     },
     "LICENSE": {
       "checksum": "8c9a2286ab291e54c33e3e793348ce60"
@@ -4503,7 +4503,7 @@
       "checksum": "111f5deede4dc2066a1696717df2e57a"
     },
     "server.R": {
-      "checksum": "a149ec17d78ea43b17f942ad0fd285ca"
+      "checksum": "f35f7fa2e7943b51a40e9e79a051f182"
     },
     "static/images/screenshot_app.png": {
       "checksum": "e1c43d4af257bf08a93352aee53b7588"
@@ -4520,6 +4520,9 @@
     "tests/forecast.R": {
       "checksum": "3c5f6e2141d0752127c0bebf9ec4fe3a"
     },
+    "tests/line-coverage.R": {
+      "checksum": "9ddd76a67bdf1b247d37d9a3dacdedf5"
+    },
     "tests/station-reactivity.R": {
       "checksum": "2a5dc4385cba64eed19e22a124b89770"
     },
@@ -4533,7 +4536,7 @@
       "checksum": "847e5bbf3884115aa40556e4538dc10f"
     },
     "ui.R": {
-      "checksum": "24f2227ead68988a85fede78f5732400"
+      "checksum": "34ed5646979faff76d7eff0eadc30341"
     },
     "www/ekio-badge-wordmark.svg": {
       "checksum": "133760a69ec8cb7d37a58f0d6c530fa7"
@@ -4542,7 +4545,7 @@
       "checksum": "0168943dab4074dead73a75942cd27fb"
     },
     "www/styles.css": {
-      "checksum": "bd543cfd2bd7d174bd880374ff7915d0"
+      "checksum": "a28aef03b7daff5b6662af1c9a09d69a"
     }
   },
   "users": null

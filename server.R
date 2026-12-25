@@ -24,11 +24,18 @@ function(input, output, session) {
 
   ## Lines tab ----
 
+  # The window ends at the last month of the selected lines, not of the network
+  lines_start <- reactive({
+    base <- if (input$lines_metric == "entrance") ent else trans
+    selected <- base |> filter(line_number %in% input$lines_line)
+    period_start(input$lines_period, last_date(selected))
+  })
+
   lines_data <- reactive({
     lns <- input$lines_line
     req(length(lns) > 0)
 
-    start <- period_start(input$lines_period)
+    start <- lines_start()
     base <- if (input$lines_metric == "entrance") ent else trans
     df <- base |> filter(line_number %in% lns)
 
@@ -171,7 +178,7 @@ function(input, output, session) {
     lines_info_box(
       lns,
       input$lines_metric,
-      period_start(input$lines_period),
+      lines_start(),
       show_trend,
       show_forecast = !is.null(lines_forecast())
     )
@@ -413,12 +420,18 @@ function(input, output, session) {
     return(station$station_name)
   })
 
+  sta_start <- reactive({
+    selected <- sta_avg |>
+      filter(line_number == input$sta_line, station_id == input$sta_station)
+    period_start(input$sta_period, last_date(selected))
+  })
+
   sta_monthly_data <- reactive({
     ln <- input$sta_line
     sta <- input$sta_station
     req(ln, sta)
 
-    start <- period_start(input$sta_period)
+    start <- sta_start()
     df <- sta_avg |>
       filter(line_number == ln, station_id == sta)
     show_trend <- isTRUE(input$sta_trend) && HAS_TRENDSERIES
@@ -563,7 +576,7 @@ function(input, output, session) {
     station_info_box(
       input$sta_line,
       input$sta_station,
-      period_start(input$sta_period),
+      sta_start(),
       isTRUE(input$sta_trend)
     )
   })
@@ -698,7 +711,13 @@ function(input, output, session) {
     } else {
       # markers missing in the chosen year fall to the "sem dados" gray,
       # which is what makes stations visibly appear/vanish in the animation
-      demand_year <- map_demand_by_year[[as.character(year)]]
+      demand <- map_demand_by_year[[as.character(year)]]
+      demand_year <- demand$avg
+      year_label <- if_else(
+        is.na(demand$months),
+        as.character(year),
+        paste0(year, " (", demand$months, ")")
+      )
       fill <- switch(
         metric,
         demanda = map_bin_color(demand_year, map_seq_breaks, map_seq_colors),
@@ -749,7 +768,7 @@ function(input, output, session) {
         } else {
           paste0(
             "Transportados/dia útil em ",
-            year,
+            year_label[i],
             ": <b>",
             fmt_n(demand_year[i]),
             "</b> pass./dia"
@@ -765,7 +784,7 @@ function(input, output, session) {
         ))
       })
       year_rows <- map_metric_row(
-        paste0("Transportados em ", year),
+        paste0("Transportados em ", year_label),
         ifelse(
           is.na(demand_year),
           "sem dados",
