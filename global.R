@@ -713,26 +713,88 @@ DATA_MAX <- max(
   na.rm = TRUE
 )
 
+# Lines whose monthly entries end before the rest, with their last month:
+# "Linhas 4 e 5: mar/2026", or NULL when all lines end together. Lines 4 and 5
+# come from a separate source that can lag the METRO lines by months.
+lagging_lines <- function(df) {
+  behind <- df |>
+    filter(!is.na(value)) |>
+    summarise(last = max(date), .by = line_number) |>
+    filter(last < max(last)) |>
+    arrange(as.integer(line_number)) |>
+    summarise(
+      lines = paste0(
+        if (n() > 1) "Linhas " else "Linha ",
+        sub(", ([^,]+)$", " e \\1", paste(line_number, collapse = ", "))
+      ),
+      .by = last
+    )
+  if (nrow(behind) == 0) {
+    return(NULL)
+  }
+  return(paste0(behind$lines, ": ", fmt_month_pt(behind$last), collapse = ", "))
+}
+
+LAGGING_LINES <- lagging_lines(ent)
+
 ## Period presets ----
 # The series are monthly, so a day-granular dateInput offered precision the
-# data does not have. These anchor on the last published month rather than
-# Sys.Date() so the window does not drift past the data. Unknown values (old
-# bookmarks) fall back to the full series.
+# data does not have. These anchor on the last published month of the selected
+# series rather than Sys.Date() so the window does not drift past the data.
+# Unknown values (old bookmarks) fall back to the full series.
 PERIOD_CHOICES <- c(
   "Desde o início" = "inicio",
   "12 meses" = "12m",
   "24 meses" = "24m"
 )
 
-period_start <- function(period) {
+period_start <- function(period, last = DATA_MAX) {
   n_months <- switch(period %||% "inicio", "12m" = 12L, "24m" = 24L, NULL)
   if (is.null(n_months)) {
     return(DATA_MIN)
   }
   # first-of-month anchor: stepping back by month from a 31st overflows
-  last_month <- as.Date(format(DATA_MAX, "%Y-%m-01"))
+  last_month <- as.Date(format(last, "%Y-%m-01"))
   start <- seq(last_month, by = "-1 month", length.out = n_months)[n_months]
   return(start)
+}
+
+# Last date with a value; DATA_MAX when the selection has none
+last_date <- function(df) {
+  dates <- df$date[!is.na(df$value)]
+  if (length(dates) == 0) {
+    return(DATA_MAX)
+  }
+  return(max(dates))
+}
+
+## Yearly station averages ----
+# Interchanges add up their lines, so each year averages only the months that
+# all of the station's lines report. `months` names those months when they do
+# not span the whole year, and is NA otherwise.
+station_yearly <- function(df) {
+  df |>
+    filter(!is.na(value)) |>
+    mutate(n_lines = n_distinct(line_number), .by = c(station_id, year)) |>
+    filter(
+      n_distinct(line_number) == n_lines,
+      .by = c(station_id, date)
+    ) |>
+    summarise(
+      # one value per line and month, so this is the sum of the line averages
+      avg = sum(value) / n_distinct(date),
+      first = as.integer(format(min(date), "%m")),
+      last = as.integer(format(max(date), "%m")),
+      .by = c(station_id, year)
+    ) |>
+    mutate(
+      months = case_when(
+        first == 1L & last == 12L ~ NA_character_,
+        first == last ~ MONTHS_PT[first],
+        .default = paste(MONTHS_PT[first], "a", MONTHS_PT[last])
+      )
+    ) |>
+    select(station_id, year, avg, months)
 }
 
 ## Spatial data ----
@@ -929,15 +991,10 @@ if (!is.null(sf_stations)) {
   sf_stations_map <- suppressWarnings(sf::st_centroid(sf_stations_map))
 
   ## Yearly demand per station (drives the Demanda year slider) ----
-  # One numeric vector per year, aligned to sf_stations_map rows so the
+  # One table per year, aligned to sf_stations_map rows so the
   # redraw is a plain lookup. Fixed bins across years keep the animation
   # comparable. 2017 covers only Oct-Dec (known source limitation).
-  map_yearly <- sta_avg |>
-    filter(!is.na(value)) |>
-    group_by(line_number, station_id, year) |>
-    summarise(avg = mean(value), .groups = "drop") |>
-    group_by(station_id, year) |>
-    summarise(avg = sum(avg), .groups = "drop")
+  map_yearly <- station_yearly(sta_avg)
 
   # before 2017 only Line 4 (Insper) reports station data, which would give
   # five nearly-all-gray slider steps; start at the first multi-line year
@@ -951,7 +1008,7 @@ if (!is.null(sf_stations)) {
     setNames(MAP_YEARS, MAP_YEARS),
     function(y) {
       d <- map_yearly[map_yearly$year == y, ]
-      d$avg[match(sf_stations_map$station_id, d$station_id)]
+      d[match(sf_stations_map$station_id, d$station_id), c("avg", "months")]
     }
   )
 
