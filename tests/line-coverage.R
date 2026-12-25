@@ -99,12 +99,19 @@ shiny::testServer(server, {
 # Yearly map values ----
 
 toy <- tibble::tribble(
-  ~station_id , ~line_number , ~year , ~month , ~value                    ,
-  "one-line"  , "1"          ,  2026 , 1:11   ,                        10 ,
-  "hub"       , "1"          ,  2026 , 1:11   , c(rep(10, 3), rep(50, 8)) ,
-  "hub"       , "4"          ,  2026 , 1:3    ,                        20 ,
-  "full"      , "1"          ,  2025 , 1:12   ,                        10 ,
-  "one-month" , "1"          ,  2024 , 12L    ,                        10
+  ~station_id , ~line_number , ~year , ~month       , ~value                    ,
+  "one-line"  , "1"          ,  2026 , 1:11         ,                        10 ,
+  "hub"       , "1"          ,  2026 , 1:11         , c(rep(10, 3), rep(50, 8)) ,
+  "hub"       , "4"          ,  2026 , 1:3          ,                        20 ,
+  "full"      , "1"          ,  2025 , 1:12         ,                        10 ,
+  "one-month" , "1"          ,  2024 , 12L          ,                        10 ,
+  "gap"       , "15"         ,  2020 , c(1:2, 6:12) ,                        10 ,
+  "late"      , "1"          ,  2026 , 1:12         ,                        10 ,
+  "late"      , "4"          ,  2026 , 1:3          ,                        20 ,
+  "late"      , "1"          ,  2027 , 1:2          ,                        10 ,
+  "joined"    , "1"          ,  2023 , 1:12         ,                        10 ,
+  "joined"    , "1"          ,  2024 , 1:12         ,                        10 ,
+  "joined"    , "4"          ,  2024 , 7:12         ,                        20
 ) |>
   dplyr::rowwise() |>
   dplyr::reframe(
@@ -126,5 +133,28 @@ check(
 check(row("hub")$months == "jan a mar", "The hub's months are the shared ones.")
 check(is.na(row("full")$months), "A full year needs no month note.")
 check(row("one-month")$months == "dez", "One month is named alone.")
+check(row("gap")$months == "9 meses", "A year with a gap counts its months.")
+check(
+  identical(row("late")$year, 2026),
+  "A year that a line has not reached must not show the other lines alone."
+)
+check(
+  identical(row("joined")$avg[row("joined")$year == 2023], 10),
+  "A line must not be required before its first year."
+)
+check(
+  identical(row("joined")$months[row("joined")$year == 2024], "jul a dez"),
+  "A line that joins midway limits that year to the shared months."
+)
+
+# Notes ----
+
+check(
+  grepl(
+    "termina em jul/2018",
+    as.character(lines_info_box("5", "transported", DATA_MIN, FALSE))
+  ),
+  "The note on Line 5 must name the last month with data."
+)
 
 cli::cli_alert_success("Line coverage contract passed.")

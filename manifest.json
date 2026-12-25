@@ -4491,7 +4491,7 @@
       "checksum": "cba65dfffbac4d36e9bf6f313b90220c"
     },
     "global.R": {
-      "checksum": "ea0eaaa841e9593c62ef5697647463f8"
+      "checksum": "cb37eac40d8c6fdd9b02dff6ff02c558"
     },
     "LICENSE": {
       "checksum": "8c9a2286ab291e54c33e3e793348ce60"
@@ -4521,7 +4521,7 @@
       "checksum": "3c5f6e2141d0752127c0bebf9ec4fe3a"
     },
     "tests/line-coverage.R": {
-      "checksum": "17e0413999dcd86e4466d4599314c3a3"
+      "checksum": "9ddd76a67bdf1b247d37d9a3dacdedf5"
     },
     "tests/station-reactivity.R": {
       "checksum": "2a5dc4385cba64eed19e22a124b89770"

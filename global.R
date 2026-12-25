@@ -770,12 +770,20 @@ last_date <- function(df) {
 
 ## Yearly station averages ----
 # Interchanges add up their lines, so each year averages only the months that
-# all of the station's lines report. `months` names those months when they do
-# not span the whole year, and is NA otherwise.
+# all of the station's lines report. A line counts from its first year on, so a
+# year that a late line has not reached yet has no value. `months` names the
+# averaged months, or counts them when they have gaps; NA means a full year.
 station_yearly <- function(df) {
+  df <- df |> filter(!is.na(value))
+  line_starts <- df |>
+    summarise(first_year = min(year), .by = c(station_id, line_number))
+  expected <- df |>
+    distinct(station_id, year) |>
+    inner_join(line_starts, by = join_by(station_id, year >= first_year)) |>
+    count(station_id, year, name = "n_lines")
+
   df |>
-    filter(!is.na(value)) |>
-    mutate(n_lines = n_distinct(line_number), .by = c(station_id, year)) |>
+    left_join(expected, by = join_by(station_id, year)) |>
     filter(
       n_distinct(line_number) == n_lines,
       .by = c(station_id, date)
@@ -785,11 +793,13 @@ station_yearly <- function(df) {
       avg = sum(value) / n_distinct(date),
       first = as.integer(format(min(date), "%m")),
       last = as.integer(format(max(date), "%m")),
+      n_months = n_distinct(date),
       .by = c(station_id, year)
     ) |>
     mutate(
       months = case_when(
-        first == 1L & last == 12L ~ NA_character_,
+        n_months == 12L ~ NA_character_,
+        n_months < last - first + 1L ~ paste(n_months, "meses"),
         first == last ~ MONTHS_PT[first],
         .default = paste(MONTHS_PT[first], "a", MONTHS_PT[last])
       )
@@ -1313,7 +1323,7 @@ lines_info_box <- function(
         "5" %in% lines &&
         start <= as.Date("2018-08-01")
     ) {
-      "Linha 5: série termina em ago/2018, quando passou à ViaMobilidade."
+      "Linha 5: série termina em jul/2018, antes de passar à ViaMobilidade."
     },
     if (show_trend) trend_note,
     if (show_forecast) forecast_note
