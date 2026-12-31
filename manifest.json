@@ -3759,8 +3759,7 @@
       }
     },
     "trendseries": {
-      "Source": "universe",
-      "Repository": "https://viniciusoike.r-universe.dev",
+      "Source": "github",
       "description": {
         "Package": "trendseries",
         "Type": "Package",
@@ -3781,10 +3780,12 @@
         "VignetteBuilder": "knitr",
         "Config/testthat/edition": "3",
         "Authors@R": "\n    person(\"Vinicius\", \"Oike\", , \"viniciusoike@gmail.com\", role = c(\"aut\", \"cre\", \"cph\"),\n           comment = c(ORCID = \"0009-0005-8015-9189\"))",
-        "Repository": "https://viniciusoike.r-universe.dev",
         "Date/Publication": "2026-10-19 02:21:50 UTC",
-        "RemoteUrl": "https://github.com/viniciusoike/trendseries",
-        "RemoteRef": "HEAD",
+        "RemoteType": "github",
+        "RemoteHost": "api.github.com",
+        "RemoteUsername": "viniciusoike",
+        "RemoteRepo": "trendseries",
+        "RemoteRef": "6a30a2d162e83d5cfb542da0d93d05d4aded99b3",
         "RemoteSha": "6a30a2d162e83d5cfb542da0d93d05d4aded99b3",
         "NeedsCompilation": "no",
         "Packaged": "2026-10-19 06:34:46 UTC; root",
@@ -4485,7 +4486,7 @@
       "checksum": "3110670ab7114b6b578095d1a65df444"
     },
     ".Rprofile": {
-      "checksum": "053868db2f40982404cfced3ff2dd3f4"
+      "checksum": "5e89e396700b5985926ac68923f2eea6"
     },
     "data/forecast-quantiles.csv": {
       "checksum": "cba65dfffbac4d36e9bf6f313b90220c"
@@ -4497,10 +4498,10 @@
       "checksum": "8c9a2286ab291e54c33e3e793348ce60"
     },
     "README.md": {
-      "checksum": "4756422b8ebe57eae523dff4708184af"
+      "checksum": "3d0b4f434776fde3c4a8137080c2ec88"
     },
     "renv.lock": {
-      "checksum": "111f5deede4dc2066a1696717df2e57a"
+      "checksum": "a5d525107466e920bf00c7c20c90b642"
     },
     "server.R": {
       "checksum": "f35f7fa2e7943b51a40e9e79a051f182"
@@ -4530,7 +4531,7 @@
       "checksum": "a32aa2b9e273b24e40ac2572ca733083"
     },
     "tools/check-manifest.R": {
-      "checksum": "c9187240e509aec85c1bd5d2792930a5"
+      "checksum": "442a01e375c834fc1167533fcafa0cdd"
     },
     "tools/forecast-backtest.R": {
       "checksum": "847e5bbf3884115aa40556e4538dc10f"

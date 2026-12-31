@@ -46,9 +46,15 @@ shiny::runApp(".")
 ## Dependencies
 
 [renv](https://rstudio.github.io/renv/) manages the dependencies. The lockfile
-(`renv.lock`) pins every package to an exact version and source, and it pins
-`metrosp` 2.1.0 to [GitHub commit `874b0a6`](https://github.com/viniciusoike/metrosp/commit/874b0a607c843b41caa4373986eb323c86fdaf0b),
-which fixes archived station-name lookup when `sf` is loaded.
+(`renv.lock`) pins every package to an exact version and source. CRAN packages
+are pinned by version, and the two packages below are pinned to GitHub commits.
+
+- `metrosp` 2.1.0 at [commit `874b0a6`](https://github.com/viniciusoike/metrosp/commit/874b0a607c843b41caa4373986eb323c86fdaf0b),
+  which fixes archived station-name lookup when `sf` is loaded.
+- `trendseries` 1.7.0 at [commit `6a30a2d`](https://github.com/viniciusoike/trendseries/commit/6a30a2d162e83d5cfb542da0d93d05d4aded99b3).
+
+Do not pin either package to R-universe. It serves only the latest build, so the
+deploy fails once a newer version is released.
 
 After cloning, restore the project library.
 
@@ -66,9 +72,11 @@ deploys as a unit.
 ### Posit Connect Cloud (git-backed)
 
 [Connect Cloud](https://connect.posit.cloud/) publishes straight from this public
-GitHub repo. When it detects `renv.lock`, it calls `renv::restore()` to install
-the packages, including the pinned GitHub revision of `metrosp`. `manifest.json` stays tracked
-for app-type metadata, and no `rsconnect` push is required.
+GitHub repo, so no `rsconnect` push is required. It installs the packages listed
+in `manifest.json` and
+[ignores `renv.lock`](https://docs.posit.co/connect-cloud/how-to/r/dependencies.html)
+when both files are present. A dependency change therefore reaches the live app
+only after `manifest.json` is updated too.
 
 ### Classic Posit Connect / shinyapps.io
 
@@ -76,13 +84,28 @@ for app-type metadata, and no `rsconnect` push is required.
 rsconnect::deployApp(appName = "metrosp-explorer")
 ```
 
-### Updating the lockfile
+### Updating dependencies
 
-After adding or upgrading packages, re-snapshot and commit the lockfile.
+After adding or upgrading packages, update the lockfile, regenerate the manifest
+from it, and commit both files.
 
 ```r
 renv::snapshot()
+rsconnect::writeManifest(appDir = ".")
 ```
+
+Run `writeManifest()` in a clean checkout, because it lists every file it finds in
+the app folder.
+
+To move `metrosp` or `trendseries` to another version, install it by commit before
+those two steps, so that both files record GitHub as the source.
+
+```r
+renv::install("viniciusoike/trendseries@<commit>")
+```
+
+Then update the expected commit in `tools/check-manifest.R`, which fails when the
+records disagree.
 
 ## Data source
 
