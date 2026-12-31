@@ -4498,7 +4498,7 @@
       "checksum": "8c9a2286ab291e54c33e3e793348ce60"
     },
     "README.md": {
-      "checksum": "2aecd80c1ab291ec4f7b14919e85a7fc"
+      "checksum": "3d0b4f434776fde3c4a8137080c2ec88"
     },
     "renv.lock": {
       "checksum": "a5d525107466e920bf00c7c20c90b642"
@@ -4531,7 +4531,7 @@
       "checksum": "a32aa2b9e273b24e40ac2572ca733083"
     },
     "tools/check-manifest.R": {
-      "checksum": "8d9d12125732fca81c807e518d53c4dc"
+      "checksum": "442a01e375c834fc1167533fcafa0cdd"
     },
     "tools/forecast-backtest.R": {
       "checksum": "847e5bbf3884115aa40556e4538dc10f"

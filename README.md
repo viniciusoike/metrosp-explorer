@@ -72,10 +72,11 @@ deploys as a unit.
 ### Posit Connect Cloud (git-backed)
 
 [Connect Cloud](https://connect.posit.cloud/) publishes straight from this public
-GitHub repo. When it detects `renv.lock`, it calls `renv::restore()` to install
-the packages, including the pinned GitHub revisions of `metrosp` and
-`trendseries`. `manifest.json` stays tracked for app-type metadata, and no
-`rsconnect` push is required.
+GitHub repo, so no `rsconnect` push is required. It installs the packages listed
+in `manifest.json` and
+[ignores `renv.lock`](https://docs.posit.co/connect-cloud/how-to/r/dependencies.html)
+when both files are present. A dependency change therefore reaches the live app
+only after `manifest.json` is updated too.
 
 ### Classic Posit Connect / shinyapps.io
 
@@ -83,24 +84,28 @@ the packages, including the pinned GitHub revisions of `metrosp` and
 rsconnect::deployApp(appName = "metrosp-explorer")
 ```
 
-### Updating the lockfile
+### Updating dependencies
 
-After adding or upgrading packages, re-snapshot and commit the lockfile.
+After adding or upgrading packages, update the lockfile, regenerate the manifest
+from it, and commit both files.
 
 ```r
 renv::snapshot()
+rsconnect::writeManifest(appDir = ".")
 ```
 
-To move `metrosp` or `trendseries` to another version, install it by commit so
-the lockfile records GitHub as the source.
+Run `writeManifest()` in a clean checkout, because it lists every file it finds in
+the app folder.
+
+To move `metrosp` or `trendseries` to another version, install it by commit before
+those two steps, so that both files record GitHub as the source.
 
 ```r
 renv::install("viniciusoike/trendseries@<commit>")
-renv::snapshot()
 ```
 
-Then make the same change in `manifest.json` and update the expected commit in
-`tools/check-manifest.R`, which fails when the records disagree.
+Then update the expected commit in `tools/check-manifest.R`, which fails when the
+records disagree.
 
 ## Data source
 

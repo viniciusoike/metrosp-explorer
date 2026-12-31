@@ -6,5 +6,5 @@
 rsconnect/
 .DS_Store
 
-# manifest.json is intentionally tracked: Connect Cloud reads it for app metadata.
-# Package installation is handled by renv.lock (renv/.gitignore excludes the library).
+# manifest.json is intentionally tracked: Connect Cloud installs packages from it
+# and ignores renv.lock (renv/.gitignore excludes the library).

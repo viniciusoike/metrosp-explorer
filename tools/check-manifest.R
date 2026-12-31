@@ -109,11 +109,19 @@ for (pkg in names(github_pins)) {
   sha <- github_pins[[pkg]]
   locked <- lockfile$Packages[[pkg]]
   manifested <- manifest$packages[[pkg]]
+  remote <- list(
+    RemoteType = "github",
+    RemoteHost = "api.github.com",
+    RemoteUsername = "viniciusoike",
+    RemoteRepo = pkg,
+    RemoteRef = sha,
+    RemoteSha = sha
+  )
   if (
     !identical(locked$Source, "GitHub") ||
       !identical(manifested$Source, "github") ||
-      !identical(locked$RemoteSha, sha) ||
-      !identical(manifested$description$RemoteSha, sha)
+      !identical(locked[names(remote)], remote) ||
+      !identical(manifested$description[names(remote)], remote)
   ) {
     cli::cli_abort(
       "{pkg} must use the documented GitHub commit in both deployment records."
@@ -133,13 +141,25 @@ for (pkg in names(github_pins)) {
 }
 
 # Every other package must come from CRAN, which archives old versions. ----
+cran_url <- "https://cloud.r-project.org"
+lock_repos <- lockfile$R$Repositories
+lock_urls <- vapply(lock_repos, \(x) x$URL, character(1))
+names(lock_urls) <- vapply(lock_repos, \(x) x$Name, character(1))
+if (!identical(lock_urls[["CRAN"]], cran_url)) {
+  cli::cli_abort("The CRAN repository in renv.lock must be {.url {cran_url}}.")
+}
+
 from_cran <- c(
   vapply(
     lockfile$Packages,
     \(x) identical(x$Source, "Repository") && identical(x$Repository, "CRAN"),
     logical(1)
   ),
-  vapply(manifest$packages, \(x) identical(x$Source, "CRAN"), logical(1))
+  vapply(
+    manifest$packages,
+    \(x) identical(x$Source, "CRAN") && identical(x$Repository, cran_url),
+    logical(1)
+  )
 )
 not_archived <- setdiff(names(from_cran)[!from_cran], names(github_pins))
 if (length(not_archived) > 0) {
