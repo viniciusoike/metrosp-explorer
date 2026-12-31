@@ -89,13 +89,19 @@ function(input, output, session) {
     req(length(lns) > 0)
 
     # full series (not start-date filtered) so KPIs describe the selection,
-    # not the visible window; keep only months every selected line reported
+    # not the visible window; keep only months every selected line reported.
+    # Lines whose series ended leave the totals, unless no other is selected
     base <- if (input$lines_metric == "entrance") ent else trans
+    left_out <- ended_lines(base) |> filter(line_number %in% lns)
+    if (nrow(left_out) == length(lns)) {
+      left_out <- left_out[0, ]
+    }
+    kpi_lines <- setdiff(lns, left_out$line_number)
     monthly <- base |>
-      filter(line_number %in% lns, !is.na(value)) |>
+      filter(line_number %in% kpi_lines, !is.na(value)) |>
       group_by(date) |>
       summarise(value = sum(value), n_lines = n(), .groups = "drop") |>
-      filter(n_lines == length(lns))
+      filter(n_lines == length(kpi_lines))
     req(nrow(monthly) > 0)
 
     latest <- monthly |> slice_max(date, n = 1)
@@ -128,7 +134,7 @@ function(input, output, session) {
     fc <- lines_forecast()
     fc_growth <- if (!is.null(fc)) forecast_growth_interval(monthly, fc)
 
-    div(
+    cards <- div(
       class = if (is.null(fc)) "kpi-grid kpi-grid-4" else "kpi-grid kpi-grid-5",
       kpi_card("Último mês", fmt_n(latest$value), fmt_month_pt(latest$date)),
       kpi_card(
@@ -169,6 +175,26 @@ function(input, output, session) {
         )
       }
     )
+
+    # one block, so the note sits right under the cards
+    div(
+      cards,
+      if (nrow(left_out) > 0) {
+        div(
+          class = "small text-muted px-3 pt-2",
+          paste0(
+            "Totais sem: ",
+            paste0(
+              line_labels[left_out$line_number],
+              " (até ",
+              fmt_month_pt(left_out$last),
+              ")",
+              collapse = ", "
+            )
+          )
+        )
+      }
+    )
   })
 
   output$lines_info <- renderUI({
@@ -199,6 +225,7 @@ function(input, output, session) {
   })
 
   output$lines_chart <- renderEcharts4r({
+    validate(need(input$lines_line, "Selecione ao menos uma linha."))
     df <- lines_data()
     validate(need(
       nrow(df) > 0,
@@ -330,18 +357,19 @@ function(input, output, session) {
     )
   })
 
-  output$dl_lines_csv <- downloadHandler(
+  output$dl_lines_csv <- csv_download(
+    has_selection = function() length(input$lines_line) > 0,
     filename = function() {
       lns <- paste(input$lines_line, collapse = "-")
       paste0("metrosp-linhas-", lns, "-", input$lines_metric, ".csv")
     },
-    content = function(file) {
+    data = function() {
       out <- lines_data()
       fc <- lines_forecast()
       if (!is.null(fc)) {
         out <- bind_rows(out, fc |> mutate(line_number = input$lines_line))
       }
-      readr::write_excel_csv2(out, file)
+      return(out)
     }
   )
 
@@ -494,8 +522,19 @@ function(input, output, session) {
     df_daily <- if (isTruthy(yr)) sta_daily_data() else sta_daily[0, ]
 
     wd_avg <- if (nrow(df_daily) > 0) {
-      wd <- df_daily |> filter(as.integer(format(date, "%u")) <= 5)
-      if (nrow(wd) > 0) fmt_n(mean(wd$value, na.rm = TRUE)) else "—"
+      days <- df_daily |>
+        left_join(
+          select(metrosp::calendar_spo, date, is_business_day),
+          by = "date"
+        )
+      wd <- days |> filter(is_business_day)
+      # A date missing from the calendar could be a holiday, so show no average
+      has_calendar <- !anyNA(days$is_business_day)
+      if (has_calendar && nrow(wd) > 0) {
+        fmt_n(mean(wd$value, na.rm = TRUE))
+      } else {
+        "—"
+      }
     } else {
       "—"
     }
@@ -586,6 +625,7 @@ function(input, output, session) {
   })
 
   output$sta_chart <- renderEcharts4r({
+    validate(need(input$sta_station, "Selecione uma estação."))
     df <- sta_monthly_data()
     validate(need(nrow(df) > 0, "Sem dados mensais para esta estação."))
 
@@ -628,6 +668,7 @@ function(input, output, session) {
   })
 
   output$sta_daily_chart <- renderEcharts4r({
+    validate(need(input$sta_station, "Selecione uma estação."))
     df <- sta_daily_data()
     empty_message <- if (isTruthy(input$sta_year)) {
       "Sem dados diários para o ano selecionado."
@@ -666,17 +707,25 @@ function(input, output, session) {
     e |> e_metro_defaults(date_format = "day")
   })
 
-  output$dl_sta_csv <- downloadHandler(
+  # After a line change, the old station stays until the browser answers
+  has_station <- reactive({
+    any(
+      stations_by_line$line_number == input$sta_line &
+        stations_by_line$station_id == input$sta_station
+    )
+  })
+
+  output$dl_sta_csv <- csv_download(
+    has_selection = has_station,
     filename = function() {
       sta_slug <- gsub(" ", "-", tolower(selected_station_name()))
       paste0("metrosp-estacao-", sta_slug, "-transportados-mensal.csv")
     },
-    content = function(file) {
-      readr::write_excel_csv2(sta_monthly_data(), file)
-    }
+    data = sta_monthly_data
   )
 
-  output$dl_sta_daily_csv <- downloadHandler(
+  output$dl_sta_daily_csv <- csv_download(
+    has_selection = has_station,
     filename = function() {
       sta_slug <- gsub(" ", "-", tolower(selected_station_name()))
       paste0(
@@ -687,9 +736,7 @@ function(input, output, session) {
         ".csv"
       )
     },
-    content = function(file) {
-      readr::write_excel_csv2(sta_daily_data(), file)
-    }
+    data = sta_daily_data
   )
 
   ## Map tab ----
@@ -726,7 +773,11 @@ function(input, output, session) {
           map_div_breaks$vs2019,
           map_div_colors
         ),
-        yoy = map_bin_color(df$pct_yoy, map_div_breaks$yoy, map_div_colors)
+        yoy = map_bin_color(
+          if_else(df$ended, NA, df$pct_yoy),
+          map_div_breaks$yoy,
+          map_div_colors
+        )
       )
       # soft ink ring keeps the light ramp steps visible on the pale tiles
       stroke <- metro_ink

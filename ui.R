@@ -202,15 +202,18 @@ function(request) {
             class = "d-flex align-items-center justify-content-between gap-2",
             container = tags$h2,
             textOutput("lines_title", inline = TRUE),
-            downloadButton(
-              "dl_lines_csv",
-              tagList(
-                bs_icon("download"),
-                tags$span(class = "visually-hidden", "Baixar CSV")
-              ),
-              icon = NULL,
-              class = "btn-sm btn-link p-1 download-icon",
-              title = "Baixar CSV"
+            conditionalPanel(
+              condition = "input.lines_line && input.lines_line.length > 0",
+              downloadButton(
+                "dl_lines_csv",
+                tagList(
+                  bs_icon("download"),
+                  tags$span(class = "visually-hidden", "Baixar CSV")
+                ),
+                icon = NULL,
+                class = "btn-sm btn-link p-1 download-icon",
+                title = "Baixar CSV"
+              )
             )
           ),
           echarts4rOutput("lines_chart", height = "100%"),
@@ -271,15 +274,18 @@ function(request) {
               class = "d-flex align-items-center justify-content-between gap-2",
               container = tags$h2,
               textOutput("sta_monthly_title", inline = TRUE),
-              downloadButton(
-                "dl_sta_csv",
-                tagList(
-                  bs_icon("download"),
-                  tags$span(class = "visually-hidden", "Baixar CSV")
-                ),
-                icon = NULL,
-                class = "btn-sm btn-link p-1 download-icon",
-                title = "Baixar CSV"
+              conditionalPanel(
+                condition = "input.sta_station && input.sta_station.length > 0",
+                downloadButton(
+                  "dl_sta_csv",
+                  tagList(
+                    bs_icon("download"),
+                    tags$span(class = "visually-hidden", "Baixar CSV")
+                  ),
+                  icon = NULL,
+                  class = "btn-sm btn-link p-1 download-icon",
+                  title = "Baixar CSV"
+                )
               )
             ),
             echarts4rOutput("sta_chart", height = "100%")
@@ -308,15 +314,18 @@ function(request) {
                     width = "110px"
                   )
                 ),
-                downloadButton(
-                  "dl_sta_daily_csv",
-                  tagList(
-                    bs_icon("download"),
-                    tags$span(class = "visually-hidden", "Baixar CSV")
-                  ),
-                  icon = NULL,
-                  class = "btn-sm btn-link p-1 download-icon",
-                  title = "Baixar CSV"
+                conditionalPanel(
+                  condition = "input.sta_station && input.sta_station.length > 0",
+                  downloadButton(
+                    "dl_sta_daily_csv",
+                    tagList(
+                      bs_icon("download"),
+                      tags$span(class = "visually-hidden", "Baixar CSV")
+                    ),
+                    icon = NULL,
+                    class = "btn-sm btn-link p-1 download-icon",
+                    title = "Baixar CSV"
+                  )
                 )
               )
             ),

@@ -267,7 +267,7 @@ js_tooltip_pt_br <- function(date_format = c("month", "day")) {
 # a single series pass legend = FALSE, since the card header already names it.
 e_metro_defaults <- function(e, legend = TRUE, date_format = "month") {
   e |>
-    e_x_axis(type = "time") |>
+    e_x_axis(type = "time", axisLabel = list(hideOverlap = TRUE)) |>
     e_y_axis(
       axisLabel = list(formatter = js_axis_label_compact),
       splitLine = list(lineStyle = list(color = metro_grid))
@@ -737,6 +737,24 @@ lagging_lines <- function(df) {
 
 LAGGING_LINES <- lagging_lines(ent)
 
+# A series has ended when its last month with data is more than 12 months
+# before the latest month in the same table. A line that lags a few months has
+# not ended.
+series_ended <- function(last, latest) {
+  cutoff <- seq(latest, by = "-12 months", length.out = 2)[2]
+  return(last < cutoff)
+}
+
+# Lines of a monthly table whose series ended, with their last month
+ended_lines <- function(df) {
+  ended <- df |>
+    filter(!is.na(value)) |>
+    summarise(last = max(date), .by = line_number) |>
+    filter(series_ended(last, max(last))) |>
+    arrange(as.integer(line_number))
+  return(ended)
+}
+
 ## Period presets ----
 # The series are monthly, so a day-granular dateInput offered precision the
 # data does not have. These anchor on the last published month of the selected
@@ -997,6 +1015,10 @@ if (!is.null(sf_stations)) {
       },
       .groups = "drop"
     )
+  # The annual change of a station whose series ended is not current, so the
+  # map leaves it uncolored. An interchange follows its shared ref_date.
+  sf_stations_map <- sf_stations_map |>
+    mutate(ended = series_ended(ref_date, last_date(sta_avg)))
   # lon/lat centroid warning is irrelevant at station scale
   sf_stations_map <- suppressWarnings(sf::st_centroid(sf_stations_map))
 
@@ -1516,6 +1538,21 @@ download_card_configs <- list(
     spatial = TRUE
   )
 )
+
+# CSV of a chart's data. Without a selection it writes no file, which Shiny
+# answers with a 404. Errors with a selection are left to surface as a 500.
+csv_download <- function(has_selection, filename, data) {
+  downloadHandler(
+    filename = function() {
+      if (has_selection()) filename() else "sem-selecao.csv"
+    },
+    content = function(file) {
+      if (has_selection()) {
+        readr::write_excel_csv2(data(), file)
+      }
+    }
+  )
+}
 
 make_download_card <- function(cfg) {
   info <- dataset_info[[cfg$key]]

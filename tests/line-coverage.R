@@ -147,6 +147,138 @@ check(
   "A line that joins midway limits that year to the shared months."
 )
 
+# Ended series ----
+
+latest <- as.Date("2026-11-01")
+check(
+  series_ended(as.Date("2018-07-01"), latest),
+  "A series that stopped years ago has ended."
+)
+check(
+  !series_ended(as.Date("2026-03-01"), latest),
+  "A series that lags a few months has not ended."
+)
+check(
+  identical(
+    series_ended(as.Date(c("2025-11-01", "2025-10-01")), latest),
+    c(FALSE, TRUE)
+  ),
+  "A series ends when it is more than 12 months behind."
+)
+
+# KPI cards ----
+
+# A line that stopped years ago must not drag the other lines' cards back to
+# its last month; the screen names it and that month instead.
+kpi_total <- function(lines) {
+  trans |>
+    dplyr::filter(line_number %in% lines, !is.na(value)) |>
+    dplyr::summarise(value = sum(value), n = dplyr::n(), .by = date) |>
+    dplyr::filter(n == length(lines)) |>
+    dplyr::slice_max(date)
+}
+kpi_text <- function(output) {
+  gsub("<[^>]+>", " ", output$lines_kpis$html)
+}
+
+shiny::testServer(server, {
+  session$setInputs(
+    lines_metric = "transported",
+    lines_period = "inicio",
+    lines_trend = FALSE,
+    lines_forecast = FALSE
+  )
+
+  session$setInputs(lines_line = c("1", "5"))
+  cards <- kpi_text(output)
+  expected <- kpi_total("1")
+  check(
+    grepl(fmt_n(expected$value), cards, fixed = TRUE) &&
+      grepl(fmt_month_pt(expected$date), cards, fixed = TRUE),
+    "The cards must describe the line that still has data."
+  )
+  check(
+    grepl("Totais sem: Linha 5 — Lilás (até jul/2018)", cards, fixed = TRUE),
+    "The cards must name the line they leave out and its last month."
+  )
+
+  # The period only changes the chart, so it must not change the cards.
+  session$setInputs(lines_period = "12m")
+  check(
+    identical(kpi_text(output), cards),
+    "The cards must not depend on the period."
+  )
+
+  session$setInputs(lines_line = LINES)
+  cards <- kpi_text(output)
+  expected <- kpi_total(setdiff(LINES, "5"))
+  check(
+    grepl(fmt_n(expected$value), cards, fixed = TRUE) &&
+      grepl(fmt_month_pt(expected$date), cards, fixed = TRUE),
+    "With every line, the cards must add up all lines except Line 5."
+  )
+  check(
+    grepl("Totais sem: Linha 5 — Lilás (até jul/2018)", cards, fixed = TRUE) &&
+      lengths(regmatches(cards, gregexpr("Linha ", cards))) == 1L,
+    "With every line, the note must name Line 5 and no other line."
+  )
+
+  session$setInputs(lines_line = "5")
+  cards <- kpi_text(output)
+  expected <- kpi_total("5")
+  check(
+    grepl(fmt_n(expected$value), cards, fixed = TRUE) &&
+      grepl("jul/2018", cards, fixed = TRUE) &&
+      !grepl("Totais sem", cards, fixed = TRUE),
+    "Line 5 alone must keep the cards of its own series."
+  )
+
+  session$setInputs(lines_line = c("1", "4"))
+  cards <- kpi_text(output)
+  expected <- kpi_total(c("1", "4"))
+  check(
+    grepl(fmt_n(expected$value), cards, fixed = TRUE) &&
+      grepl(fmt_month_pt(expected$date), cards, fixed = TRUE) &&
+      !grepl("Totais sem", cards, fixed = TRUE),
+    "Line 4 lags a few months, so it must stay in the cards."
+  )
+})
+
+# Map colors ----
+
+shiny::testServer(server, {
+  session$setInputs(map_metric = "yoy")
+  calls <- jsonlite::fromJSON(output$map, simplifyVector = FALSE)$x$calls
+  is_markers <- vapply(
+    calls,
+    function(x) x$method == "addCircleMarkers",
+    logical(1)
+  )
+  args <- calls[is_markers][[1]]$args
+  ids <- unlist(args[[4]])
+  fill <- setNames(unlist(args[[6]]$fillColor), ids)
+  popups <- setNames(unlist(args[[9]]), ids)
+
+  check(
+    all(fill[c("adolfo-pinheiro", "capao-redondo")] == map_na_color),
+    "A station whose series ended must be gray in the annual change."
+  )
+  check(
+    grepl("dados até jul/2018", popups[["adolfo-pinheiro"]], fixed = TRUE),
+    "The popup must keep the last month of an ended series."
+  )
+  # Line 5 has no transported data at these interchanges, so they follow the
+  # METRO line that serves them.
+  check(
+    all(fill[c("santa-cruz", "chacara-klabin", "se")] != map_na_color),
+    "Stations with current data must keep their color."
+  )
+  check(
+    fill[["faria-lima"]] != map_na_color,
+    "A station served only by Line 4 must keep its color."
+  )
+})
+
 # Notes ----
 
 check(
