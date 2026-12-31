@@ -494,8 +494,19 @@ function(input, output, session) {
     df_daily <- if (isTruthy(yr)) sta_daily_data() else sta_daily[0, ]
 
     wd_avg <- if (nrow(df_daily) > 0) {
-      wd <- df_daily |> filter(as.integer(format(date, "%u")) <= 5)
-      if (nrow(wd) > 0) fmt_n(mean(wd$value, na.rm = TRUE)) else "—"
+      days <- df_daily |>
+        left_join(
+          select(metrosp::calendar_spo, date, is_business_day),
+          by = "date"
+        )
+      wd <- days |> filter(is_business_day)
+      # A date missing from the calendar could be a holiday, so show no average
+      has_calendar <- !anyNA(days$is_business_day)
+      if (has_calendar && nrow(wd) > 0) {
+        fmt_n(mean(wd$value, na.rm = TRUE))
+      } else {
+        "—"
+      }
     } else {
       "—"
     }
