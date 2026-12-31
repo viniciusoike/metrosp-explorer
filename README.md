@@ -46,9 +46,15 @@ shiny::runApp(".")
 ## Dependencies
 
 [renv](https://rstudio.github.io/renv/) manages the dependencies. The lockfile
-(`renv.lock`) pins every package to an exact version and source, and it pins
-`metrosp` 2.1.0 to [GitHub commit `874b0a6`](https://github.com/viniciusoike/metrosp/commit/874b0a607c843b41caa4373986eb323c86fdaf0b),
-which fixes archived station-name lookup when `sf` is loaded.
+(`renv.lock`) pins every package to an exact version and source. CRAN packages
+are pinned by version, and the two packages below are pinned to GitHub commits.
+
+- `metrosp` 2.1.0 at [commit `874b0a6`](https://github.com/viniciusoike/metrosp/commit/874b0a607c843b41caa4373986eb323c86fdaf0b),
+  which fixes archived station-name lookup when `sf` is loaded.
+- `trendseries` 1.7.0 at [commit `6a30a2d`](https://github.com/viniciusoike/trendseries/commit/6a30a2d162e83d5cfb542da0d93d05d4aded99b3).
+
+Do not pin either package to R-universe. It serves only the latest build, so the
+deploy fails once a newer version is released.
 
 After cloning, restore the project library.
 
@@ -67,8 +73,9 @@ deploys as a unit.
 
 [Connect Cloud](https://connect.posit.cloud/) publishes straight from this public
 GitHub repo. When it detects `renv.lock`, it calls `renv::restore()` to install
-the packages, including the pinned GitHub revision of `metrosp`. `manifest.json` stays tracked
-for app-type metadata, and no `rsconnect` push is required.
+the packages, including the pinned GitHub revisions of `metrosp` and
+`trendseries`. `manifest.json` stays tracked for app-type metadata, and no
+`rsconnect` push is required.
 
 ### Classic Posit Connect / shinyapps.io
 
@@ -83,6 +90,17 @@ After adding or upgrading packages, re-snapshot and commit the lockfile.
 ```r
 renv::snapshot()
 ```
+
+To move `metrosp` or `trendseries` to another version, install it by commit so
+the lockfile records GitHub as the source.
+
+```r
+renv::install("viniciusoike/trendseries@<commit>")
+renv::snapshot()
+```
+
+Then make the same change in `manifest.json` and update the expected commit in
+`tools/check-manifest.R`, which fails when the records disagree.
 
 ## Data source
 

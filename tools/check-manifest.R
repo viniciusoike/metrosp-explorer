@@ -96,39 +96,58 @@ if (length(problems) > 0) {
   )
 }
 
-# Deployment must fetch the documented immutable GitHub revision. ----
-expected_metrosp_sha <- "874b0a607c843b41caa4373986eb323c86fdaf0b"
+# Deployment must fetch documented immutable GitHub revisions. ----
+# R-universe serves only the latest build of a package, so a version pinned
+# there stops installing as soon as the next release comes out.
+github_pins <- c(
+  metrosp = "874b0a607c843b41caa4373986eb323c86fdaf0b",
+  trendseries = "6a30a2d162e83d5cfb542da0d93d05d4aded99b3"
+)
 lockfile <- jsonlite::fromJSON("renv.lock", simplifyVector = FALSE)
-locked_source <- lockfile$Packages$metrosp
-manifest_source <- manifest$packages$metrosp
-if (
-  !identical(locked_source$Source, "GitHub") ||
-    !identical(manifest_source$Source, "github") ||
-    !identical(locked_source$RemoteSha, expected_metrosp_sha) ||
-    !identical(manifest_source$description$RemoteSha, expected_metrosp_sha)
-) {
-  cli::cli_abort(
-    "metrosp must use the documented GitHub commit in both deployment records."
-  )
+
+for (pkg in names(github_pins)) {
+  sha <- github_pins[[pkg]]
+  locked <- lockfile$Packages[[pkg]]
+  manifested <- manifest$packages[[pkg]]
+  if (
+    !identical(locked$Source, "GitHub") ||
+      !identical(manifested$Source, "github") ||
+      !identical(locked$RemoteSha, sha) ||
+      !identical(manifested$description$RemoteSha, sha)
+  ) {
+    cli::cli_abort(
+      "{pkg} must use the documented GitHub commit in both deployment records."
+    )
+  }
+
+  installed <- utils::packageDescription(pkg)
+  if (
+    !identical(locked$Version, manifested$description$Version) ||
+      !identical(locked$Version, installed$Version) ||
+      !identical(locked$RemoteSha, installed$RemoteSha)
+  ) {
+    cli::cli_abort(
+      "{pkg} version and source revision must agree in the installed package, lockfile, and manifest."
+    )
+  }
 }
 
-# The schema migration requires the same metrosp source in both records.
-lockfile <- jsonlite::fromJSON("renv.lock", simplifyVector = FALSE)
-locked_metrosp <- lockfile$Packages$metrosp
-manifest_metrosp <- manifest$packages$metrosp$description
-installed_metrosp <- utils::packageDescription("metrosp")
-if (
-  is.null(locked_metrosp$RemoteSha) ||
-    !identical(locked_metrosp$Version, manifest_metrosp$Version) ||
-    !identical(locked_metrosp$RemoteSha, manifest_metrosp$RemoteSha) ||
-    !identical(locked_metrosp$Version, installed_metrosp$Version) ||
-    !identical(locked_metrosp$RemoteSha, installed_metrosp$RemoteSha)
-) {
+# Every other package must come from CRAN, which archives old versions. ----
+from_cran <- c(
+  vapply(
+    lockfile$Packages,
+    \(x) identical(x$Source, "Repository") && identical(x$Repository, "CRAN"),
+    logical(1)
+  ),
+  vapply(manifest$packages, \(x) identical(x$Source, "CRAN"), logical(1))
+)
+not_archived <- setdiff(names(from_cran)[!from_cran], names(github_pins))
+if (length(not_archived) > 0) {
   cli::cli_abort(
-    "metrosp version and source revision must agree in the installed package, lockfile, and manifest."
+    "Packages must come from CRAN or a pinned GitHub commit: {not_archived}."
   )
 }
 
 cli::cli_alert_success(
-  "Manifest file/package coverage and metrosp source identity passed."
+  "Manifest file/package coverage and package source pins passed."
 )
