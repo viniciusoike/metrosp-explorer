@@ -666,6 +666,26 @@ label,
   background: transparent !important;
 }
 
+/* ── Chart and map height on phones ────────────────────────────────────── */
+
+/* below this width bslib stops filling the viewport and the page scrolls, so
+   height: 100% has no parent height to resolve against and the outputs
+   collapse. The width is bslib's own breakpoint. */
+@media (max-width: 575.98px) {
+  .echarts4r {
+    min-height: 300px;
+  }
+
+  #map {
+    min-height: 360px;
+  }
+
+  /* the card title wraps instead of cutting the year in the select */
+  .header-controls {
+    flex-shrink: 0;
+  }
+}
+
 /* ── Map: year slider (Demanda mode) ───────────────────────────────────── */
 
 .map-year-row {
