@@ -267,7 +267,7 @@ js_tooltip_pt_br <- function(date_format = c("month", "day")) {
 # a single series pass legend = FALSE, since the card header already names it.
 e_metro_defaults <- function(e, legend = TRUE, date_format = "month") {
   e |>
-    e_x_axis(type = "time") |>
+    e_x_axis(type = "time", axisLabel = list(hideOverlap = TRUE)) |>
     e_y_axis(
       axisLabel = list(formatter = js_axis_label_compact),
       splitLine = list(lineStyle = list(color = metro_grid))
