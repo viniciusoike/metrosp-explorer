@@ -9,6 +9,11 @@ updateSelectInput <- function(session, inputId, choices, selected, ...) {
     )
   }
 }
+map_draws <- list()
+addCircleMarkers <- function(map, ..., label) {
+  map_draws[[length(map_draws) + 1L]] <<- as.character(unlist(label))
+  leaflet::addCircleMarkers(map, ..., label = label)
+}
 server <- source("server.R", encoding = "UTF-8")$value
 
 expect_years <- function(line, station_id) {
@@ -76,6 +81,49 @@ shiny::testServer(server, {
       )
   ) {
     cli::cli_abort("The daily chart must explain unavailable daily data.")
+  }
+})
+
+expect_map_draws <- function(n, action) {
+  if (length(map_draws) != n) {
+    cli::cli_abort(
+      "{action} must leave {n} marker draw{?s}, not {length(map_draws)}."
+    )
+  }
+}
+
+expect_map_year <- function(year) {
+  labels <- map_draws[[length(map_draws)]]
+  if (!all(grepl(paste0(" em ", year), labels, fixed = TRUE))) {
+    cli::cli_abort("The Demanda markers must show {year}.")
+  }
+}
+
+shiny::testServer(server, {
+  session$setInputs(map_metric = "demanda", map_year = 2018)
+  expect_map_year(2018)
+
+  map_draws <<- list()
+  session$setInputs(map_year = 2019)
+  expect_map_draws(1L, "A year change in Demanda")
+  expect_map_year(2019)
+
+  for (metric in c("yoy", "vs2019", "rede")) {
+    map_draws <<- list()
+    session$setInputs(map_metric = metric)
+    expect_map_draws(1L, paste("Switching to", metric))
+
+    # The hidden year animation keeps advancing outside Demanda
+    session$setInputs(map_year = 2020)
+    session$setInputs(map_year = 2021)
+    expect_map_draws(1L, paste("A year change in", metric))
+
+    session$setInputs(map_metric = "demanda")
+    expect_map_draws(2L, "Returning to Demanda")
+    expect_map_year(2021)
+    session$setInputs(map_year = 2019)
+    expect_map_draws(3L, "A year change after returning to Demanda")
+    expect_map_year(2019)
   }
 })
 

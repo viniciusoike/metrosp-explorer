@@ -959,10 +959,13 @@ function(input, output, session) {
     m
   })
 
-  # One observer for both controls: a year change while outside Demanda
-  # redraws the same thing (cheap at ~90 markers), which keeps the logic flat
+  # Read the year only in Demanda: the hidden slider keeps animating in the
+  # other views, and a redraw there would close any open popup
   observeEvent(
-    list(input$map_metric, input$map_year),
+    list(
+      input$map_metric,
+      if (identical(input$map_metric, "demanda")) input$map_year
+    ),
     {
       req(!is.null(sf_stations_map), input$map_metric)
       leafletProxy("map") |>
