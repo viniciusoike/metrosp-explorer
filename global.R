@@ -266,6 +266,10 @@ js_tooltip_pt_br <- function(date_format = c("month", "day")) {
 # (bottom 8 + height 20), and a bottom legend lands on top of it. Charts with
 # a single series pass legend = FALSE, since the card header already names it.
 e_metro_defaults <- function(e, legend = TRUE, date_format = "month") {
+  # Only the month names of the date axis change. e_locale() cannot do this:
+  # echarts4r has no Portuguese file. ECharts keeps its defaults for the rest.
+  e$x$mainOpts$locale <- list(time = list(monthAbbr = MONTHS_PT))
+
   e |>
     e_x_axis(type = "time", axisLabel = list(hideOverlap = TRUE)) |>
     e_y_axis(
