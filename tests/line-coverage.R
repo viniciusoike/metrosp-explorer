@@ -211,11 +211,16 @@ shiny::testServer(server, {
 
   session$setInputs(lines_line = LINES)
   cards <- kpi_text(output)
-  expected <- kpi_total(setdiff(LINES, ended_lines(trans)$line_number))
+  expected <- kpi_total(setdiff(LINES, "5"))
   check(
     grepl(fmt_n(expected$value), cards, fixed = TRUE) &&
       grepl(fmt_month_pt(expected$date), cards, fixed = TRUE),
-    "With every line, the cards must add up the lines that still have data."
+    "With every line, the cards must add up all lines except Line 5."
+  )
+  check(
+    grepl("Totais sem: Linha 5 — Lilás (até jul/2018)", cards, fixed = TRUE) &&
+      lengths(regmatches(cards, gregexpr("Linha ", cards))) == 1L,
+    "With every line, the note must name Line 5 and no other line."
   )
 
   session$setInputs(lines_line = "5")
@@ -229,9 +234,13 @@ shiny::testServer(server, {
   )
 
   session$setInputs(lines_line = c("1", "4"))
+  cards <- kpi_text(output)
+  expected <- kpi_total(c("1", "4"))
   check(
-    !grepl("Linha 1", kpi_text(output), fixed = TRUE),
-    "A line with current data is never left out."
+    grepl(fmt_n(expected$value), cards, fixed = TRUE) &&
+      grepl(fmt_month_pt(expected$date), cards, fixed = TRUE) &&
+      !grepl("Totais sem", cards, fixed = TRUE),
+    "Line 4 lags a few months, so it must stay in the cards."
   )
 })
 
@@ -263,6 +272,10 @@ shiny::testServer(server, {
   check(
     all(fill[c("santa-cruz", "chacara-klabin", "se")] != map_na_color),
     "Stations with current data must keep their color."
+  )
+  check(
+    fill[["faria-lima"]] != map_na_color,
+    "A station served only by Line 4 must keep its color."
   )
 })
 
