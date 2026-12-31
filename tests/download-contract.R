@@ -59,4 +59,156 @@ for (dataset in names(spatial)) {
   }
 }
 
-cli::cli_alert_success("Download schema contract passed.")
+# Chart downloads ----
+
+check <- function(ok, message) {
+  if (!isTRUE(ok)) {
+    cli::cli_abort(message, .envir = parent.frame())
+  }
+}
+
+# Keeps the handlers that the app registers for its download links
+handlers <- list()
+session <- shiny::MockShinySession$new()
+unlockBinding("registerDownload", session)
+session$registerDownload <- function(name, filename, contentType, content) {
+  handlers[[name]] <<- list(filename = filename, content = content)
+}
+
+# Answers a request the way Shiny does: 500 when a handler stops, 404 when it
+# writes no file
+request_download <- function(name) {
+  path <- tempfile(fileext = ".csv")
+  on.exit(unlink(path))
+  handler <- handlers[[name]]
+  response <- tryCatch(
+    shiny::isolate({
+      filename <- handler$filename()
+      handler$content(path)
+      list(status = if (file.exists(path)) 200L else 404L, filename = filename)
+    }),
+    error = function(e) list(status = 500L)
+  )
+  if (response$status == 200L) {
+    response$bytes <- readBin(path, "raw", file.size(path))
+  }
+  return(response)
+}
+
+csv_bytes <- function(dat) {
+  path <- tempfile(fileext = ".csv")
+  on.exit(unlink(path))
+  readr::write_excel_csv2(dat, path)
+  return(readBin(path, "raw", file.size(path)))
+}
+
+expect_csv <- function(name, filename, dat) {
+  response <- request_download(name)
+  check(response$status == 200L, "{.val {name}} must download a file.")
+  check(
+    identical(response$filename, filename),
+    "{.val {name}} must keep the file name {.file {filename}}."
+  )
+  check(
+    identical(response$bytes, csv_bytes(dat)),
+    "{.val {name}} must hold the rows of the selection."
+  )
+}
+
+expect_message <- function(output, name, message) {
+  shown <- tryCatch(
+    {
+      output[[name]]
+      ""
+    },
+    error = conditionMessage
+  )
+  check(identical(shown, message), "{.val {name}} must say {.val {message}}.")
+}
+
+expect_no_download <- function(name) {
+  status <- request_download(name)$status
+  check(
+    status == 404L,
+    "{.val {name}} without a selection must answer 404, not {status}."
+  )
+}
+
+server <- source("server.R", encoding = "UTF-8")$value
+
+shiny::testServer(server, session = session, {
+  ## Lines ----
+  session$setInputs(
+    lines_metric = "entrance",
+    lines_period = "inicio",
+    lines_trend = FALSE,
+    lines_forecast = FALSE
+  )
+  expect_message(output, "lines_chart", "Selecione ao menos uma linha.")
+  expect_no_download("dl_lines_csv")
+
+  session$setInputs(lines_line = c("1", "4"))
+  expect_csv(
+    "dl_lines_csv",
+    "metrosp-linhas-1-4-entrance.csv",
+    ent |> filter(line_number %in% c("1", "4"), date >= DATA_MIN)
+  )
+
+  session$setInputs(lines_line = "1", lines_forecast = TRUE)
+  line_1 <- ent |> filter(line_number == "1", date >= DATA_MIN)
+  expect_csv(
+    "dl_lines_csv",
+    "metrosp-linhas-1-entrance.csv",
+    bind_rows(line_1, forecast_line(line_1) |> mutate(line_number = "1"))
+  )
+
+  session$setInputs(lines_line = NULL)
+  expect_message(output, "lines_chart", "Selecione ao menos uma linha.")
+  expect_no_download("dl_lines_csv")
+
+  ## Stations ----
+  session$setInputs(sta_line = "2", sta_period = "inicio", sta_trend = FALSE)
+  session$setInputs(sta_station = "consolacao-paulista")
+  session$setInputs(sta_year = "2024")
+  expect_csv(
+    "dl_sta_csv",
+    "metrosp-estacao-consolação-transportados-mensal.csv",
+    sta_avg |>
+      filter(
+        line_number == "2",
+        station_id == "consolacao-paulista",
+        date >= DATA_MIN
+      )
+  )
+  expect_csv(
+    "dl_sta_daily_csv",
+    "metrosp-estacao-consolação-entradas-diarias-2024.csv",
+    sta_daily |>
+      filter(
+        line_number == "2",
+        station_id == "consolacao-paulista",
+        year == 2024
+      ) |>
+      arrange(date)
+  )
+
+  session$setInputs(sta_station = "")
+  for (name in c("sta_chart", "sta_daily_chart")) {
+    expect_message(output, name, "Selecione uma estação.")
+  }
+  for (name in c("dl_sta_csv", "dl_sta_daily_csv")) {
+    expect_no_download(name)
+  }
+
+  # A station without a monthly series has no rows to download
+  session$setInputs(sta_line = "5")
+  session$setInputs(sta_station = "aacd-servidor")
+  expect_message(output, "sta_chart", "Sem dados mensais para esta estação.")
+  expect_csv(
+    "dl_sta_csv",
+    "metrosp-estacao-aacd-servidor-transportados-mensal.csv",
+    sta_avg[0, ]
+  )
+})
+
+cli::cli_alert_success("Download contract passed.")

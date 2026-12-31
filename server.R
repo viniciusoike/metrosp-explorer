@@ -199,6 +199,7 @@ function(input, output, session) {
   })
 
   output$lines_chart <- renderEcharts4r({
+    validate(need(input$lines_line, "Selecione ao menos uma linha."))
     df <- lines_data()
     validate(need(
       nrow(df) > 0,
@@ -330,18 +331,18 @@ function(input, output, session) {
     )
   })
 
-  output$dl_lines_csv <- downloadHandler(
+  output$dl_lines_csv <- csv_download(
     filename = function() {
       lns <- paste(input$lines_line, collapse = "-")
       paste0("metrosp-linhas-", lns, "-", input$lines_metric, ".csv")
     },
-    content = function(file) {
+    data = function() {
       out <- lines_data()
       fc <- lines_forecast()
       if (!is.null(fc)) {
         out <- bind_rows(out, fc |> mutate(line_number = input$lines_line))
       }
-      readr::write_excel_csv2(out, file)
+      return(out)
     }
   )
 
@@ -586,6 +587,7 @@ function(input, output, session) {
   })
 
   output$sta_chart <- renderEcharts4r({
+    validate(need(input$sta_station, "Selecione uma estação."))
     df <- sta_monthly_data()
     validate(need(nrow(df) > 0, "Sem dados mensais para esta estação."))
 
@@ -628,6 +630,7 @@ function(input, output, session) {
   })
 
   output$sta_daily_chart <- renderEcharts4r({
+    validate(need(input$sta_station, "Selecione uma estação."))
     df <- sta_daily_data()
     empty_message <- if (isTruthy(input$sta_year)) {
       "Sem dados diários para o ano selecionado."
@@ -666,17 +669,15 @@ function(input, output, session) {
     e |> e_metro_defaults(date_format = "day")
   })
 
-  output$dl_sta_csv <- downloadHandler(
+  output$dl_sta_csv <- csv_download(
     filename = function() {
       sta_slug <- gsub(" ", "-", tolower(selected_station_name()))
       paste0("metrosp-estacao-", sta_slug, "-transportados-mensal.csv")
     },
-    content = function(file) {
-      readr::write_excel_csv2(sta_monthly_data(), file)
-    }
+    data = sta_monthly_data
   )
 
-  output$dl_sta_daily_csv <- downloadHandler(
+  output$dl_sta_daily_csv <- csv_download(
     filename = function() {
       sta_slug <- gsub(" ", "-", tolower(selected_station_name()))
       paste0(
@@ -687,9 +688,7 @@ function(input, output, session) {
         ".csv"
       )
     },
-    content = function(file) {
-      readr::write_excel_csv2(sta_daily_data(), file)
-    }
+    data = sta_daily_data
   )
 
   ## Map tab ----

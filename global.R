@@ -1517,6 +1517,22 @@ download_card_configs <- list(
   )
 )
 
+# CSV of a chart's data. A req() that stops for lack of a selection would make
+# Shiny answer with an HTTP 500; writing no file makes it answer 404 instead.
+csv_download <- function(filename, data) {
+  downloadHandler(
+    filename = function() {
+      tryCatch(filename(), shiny.silent.error = function(e) "sem-selecao.csv")
+    },
+    content = function(file) {
+      dat <- tryCatch(data(), shiny.silent.error = function(e) NULL)
+      if (!is.null(dat)) {
+        readr::write_excel_csv2(dat, file)
+      }
+    }
+  )
+}
+
 make_download_card <- function(cfg) {
   info <- dataset_info[[cfg$key]]
   # "Observações", not "Linhas": in this app "linhas" reads as subway lines
