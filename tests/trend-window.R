@@ -84,4 +84,77 @@ if (!isTRUE(chart$x$opts$xAxis[[1]]$axisLabel$hideOverlap)) {
   cli::cli_abort("The shared date axis must hide overlapping labels.")
 }
 
+# Month names come from ECharts, so render the widget with its bundled library
+# and read the labels it draws. Node ships with the CI runner.
+render_chart_text <- function(chart) {
+  if (!nzchar(Sys.which("node"))) {
+    cli::cli_abort("Node.js is required to render the chart labels.")
+  }
+  html <- htmltools::renderTags(chart)$html
+  payload <- tempfile(fileext = ".json")
+  writeLines(
+    sub(
+      "(?s).*<script type=\"application/json\"[^>]*>(.*?)</script>.*",
+      "\\1",
+      html,
+      perl = TRUE
+    ),
+    payload,
+    useBytes = TRUE
+  )
+  script <- tempfile(fileext = ".js")
+  writeLines(
+    c(
+      "const [library, payload] = process.argv.slice(2);",
+      "const echarts = require(library);",
+      "const { x, evals } = JSON.parse(require('fs').readFileSync(payload));",
+      # JS() options travel as strings that htmlwidgets evaluates by path
+      "for (const path of evals) {",
+      "  const keys = path.split('.');",
+      "  const last = keys.pop();",
+      "  const parent = keys.reduce((node, key) => node[key], x);",
+      "  parent[last] = eval(`(${parent[last]})`);",
+      "}",
+      "const size = { renderer: 'svg', ssr: true, width: 1200, height: 400 };",
+      "const chart = echarts.init(null, null, { ...x.mainOpts, ...size });",
+      "chart.setOption({ ...x.opts, animation: false });",
+      "const labels = chart.renderToSVGString().matchAll(/<text[^>]*>([^<]*)</g);",
+      "for (const label of labels) console.log(label[1]);",
+      # its animation timer would keep Node running
+      "chart.dispose();"
+    ),
+    script
+  )
+  library_js <- list.files(
+    system.file("htmlwidgets", package = "echarts4r"),
+    pattern = "^echarts[.]min[.]js$",
+    recursive = TRUE,
+    full.names = TRUE
+  )
+  return(system2(
+    "node",
+    shQuote(c(script, library_js, payload)),
+    stdout = TRUE,
+    timeout = 60
+  ))
+}
+
+one_year <- seq(as.Date("2024-12-25"), as.Date("2025-12-15"), by = "day")
+year_text <- tibble::tibble(date = one_year, value = seq_along(one_year)) |>
+  e_charts(date) |>
+  e_line(value) |>
+  e_metro_defaults(legend = FALSE) |>
+  render_chart_text()
+# The year label takes the place of January.
+month_starts <- seq(as.Date("2025-02-01"), by = "month", length.out = 11)
+drawn_months <- year_text[grepl("^[[:alpha:]]+$", year_text)]
+expected_months <- sub("/.*", "", fmt_month_pt(month_starts))
+if (!identical(drawn_months, expected_months) || !"2025" %in% year_text) {
+  cli::cli_abort(c(
+    "The date axis must label months in Portuguese and keep the year.",
+    "i" = "Expected {.val {expected_months}} and {.val 2025}.",
+    "x" = "Drawn {.val {year_text}}."
+  ))
+}
+
 cli::cli_alert_success("STL display-window contract passed.")

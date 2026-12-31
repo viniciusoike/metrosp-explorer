@@ -298,6 +298,10 @@ e_metro_defaults <- function(
   date_format = "month",
   total = FALSE
 ) {
+  # Only the month names of the date axis change. e_locale() cannot do this:
+  # echarts4r has no Portuguese file. ECharts keeps its defaults for the rest.
+  e$x$mainOpts$locale <- list(time = list(monthAbbr = MONTHS_PT))
+
   e |>
     e_x_axis(type = "time", axisLabel = list(hideOverlap = TRUE)) |>
     e_y_axis(
@@ -1634,6 +1638,21 @@ download_card_configs <- list(
     spatial = TRUE
   )
 )
+
+# CSV of a chart's data. Without a selection it writes no file, which Shiny
+# answers with a 404. Errors with a selection are left to surface as a 500.
+csv_download <- function(has_selection, filename, data) {
+  downloadHandler(
+    filename = function() {
+      if (has_selection()) filename() else "sem-selecao.csv"
+    },
+    content = function(file) {
+      if (has_selection()) {
+        readr::write_excel_csv2(data(), file)
+      }
+    }
+  )
+}
 
 make_download_card <- function(cfg) {
   info <- dataset_info[[cfg$key]]

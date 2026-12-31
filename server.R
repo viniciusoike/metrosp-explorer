@@ -311,6 +311,7 @@ function(input, output, session) {
   })
 
   output$lines_chart <- renderEcharts4r({
+    validate(need(input$lines_line, "Selecione ao menos uma linha."))
     df <- lines_data()
     validate(need(
       nrow(df) > 0,
@@ -442,18 +443,19 @@ function(input, output, session) {
     )
   })
 
-  output$dl_lines_csv <- downloadHandler(
+  output$dl_lines_csv <- csv_download(
+    has_selection = function() length(input$lines_line) > 0,
     filename = function() {
       lns <- paste(input$lines_line, collapse = "-")
       paste0("metrosp-linhas-", lns, "-", input$lines_metric, ".csv")
     },
-    content = function(file) {
+    data = function() {
       out <- lines_data()
       fc <- lines_forecast()
       if (!is.null(fc)) {
         out <- bind_rows(out, fc |> mutate(line_number = input$lines_line))
       }
-      readr::write_excel_csv2(out, file)
+      return(out)
     }
   )
 
@@ -606,8 +608,19 @@ function(input, output, session) {
     df_daily <- if (isTruthy(yr)) sta_daily_data() else sta_daily[0, ]
 
     wd_avg <- if (nrow(df_daily) > 0) {
-      wd <- df_daily |> filter(as.integer(format(date, "%u")) <= 5)
-      if (nrow(wd) > 0) fmt_n(mean(wd$value, na.rm = TRUE)) else "—"
+      days <- df_daily |>
+        left_join(
+          select(metrosp::calendar_spo, date, is_business_day),
+          by = "date"
+        )
+      wd <- days |> filter(is_business_day)
+      # A date missing from the calendar could be a holiday, so show no average
+      has_calendar <- !anyNA(days$is_business_day)
+      if (has_calendar && nrow(wd) > 0) {
+        fmt_n(mean(wd$value, na.rm = TRUE))
+      } else {
+        "—"
+      }
     } else {
       "—"
     }
@@ -698,6 +711,7 @@ function(input, output, session) {
   })
 
   output$sta_chart <- renderEcharts4r({
+    validate(need(input$sta_station, "Selecione uma estação."))
     df <- sta_monthly_data()
     validate(need(nrow(df) > 0, "Sem dados mensais para esta estação."))
 
@@ -740,6 +754,7 @@ function(input, output, session) {
   })
 
   output$sta_daily_chart <- renderEcharts4r({
+    validate(need(input$sta_station, "Selecione uma estação."))
     df <- sta_daily_data()
     empty_message <- if (isTruthy(input$sta_year)) {
       "Sem dados diários para o ano selecionado."
@@ -778,17 +793,25 @@ function(input, output, session) {
     e |> e_metro_defaults(date_format = "day")
   })
 
-  output$dl_sta_csv <- downloadHandler(
+  # After a line change, the old station stays until the browser answers
+  has_station <- reactive({
+    any(
+      stations_by_line$line_number == input$sta_line &
+        stations_by_line$station_id == input$sta_station
+    )
+  })
+
+  output$dl_sta_csv <- csv_download(
+    has_selection = has_station,
     filename = function() {
       sta_slug <- gsub(" ", "-", tolower(selected_station_name()))
       paste0("metrosp-estacao-", sta_slug, "-transportados-mensal.csv")
     },
-    content = function(file) {
-      readr::write_excel_csv2(sta_monthly_data(), file)
-    }
+    data = sta_monthly_data
   )
 
-  output$dl_sta_daily_csv <- downloadHandler(
+  output$dl_sta_daily_csv <- csv_download(
+    has_selection = has_station,
     filename = function() {
       sta_slug <- gsub(" ", "-", tolower(selected_station_name()))
       paste0(
@@ -799,9 +822,7 @@ function(input, output, session) {
         ".csv"
       )
     },
-    content = function(file) {
-      readr::write_excel_csv2(sta_daily_data(), file)
-    }
+    data = sta_daily_data
   )
 
   ## Map tab ----
@@ -1024,10 +1045,13 @@ function(input, output, session) {
     m
   })
 
-  # One observer for both controls: a year change while outside Demanda
-  # redraws the same thing (cheap at ~90 markers), which keeps the logic flat
+  # Read the year only in Demanda: the hidden slider keeps animating in the
+  # other views, and a redraw there would close any open popup
   observeEvent(
-    list(input$map_metric, input$map_year),
+    list(
+      input$map_metric,
+      if (identical(input$map_metric, "demanda")) input$map_year
+    ),
     {
       req(!is.null(sf_stations_map), input$map_metric)
       leafletProxy("map") |>
