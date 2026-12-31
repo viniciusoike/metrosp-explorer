@@ -290,6 +290,34 @@ chart_options <- function(output) {
   jsonlite::fromJSON(output$network_chart, simplifyVector = FALSE)$x$opts
 }
 
+# The tooltip adds up the lines in JavaScript, so node runs it here with the
+# chart's own points for one month. CI must have node; elsewhere the check is
+# skipped with a warning.
+tooltip_text <- function(options, date) {
+  if (!nzchar(Sys.which("node"))) {
+    if (identical(Sys.getenv("GITHUB_ACTIONS"), "true")) {
+      cli::cli_abort("The tooltip check needs node.")
+    }
+    cli::cli_alert_warning("node not found: the tooltip was not checked.")
+    return(NULL)
+  }
+  params <- lapply(options$series, function(one) {
+    dates <- vapply(one$data, function(x) x$value[[1]], character(1))
+    point <- one$data[[which(dates == format(date))]]$value
+    list(seriesName = one$name, value = point, axisValue = paste(date, "12:00"))
+  })
+  script <- withr::local_tempfile(fileext = ".js")
+  params <- jsonlite::toJSON(params, auto_unbox = TRUE, null = "null")
+  writeLines(
+    sprintf("console.log((%s)(%s))", options$tooltip$formatter, params),
+    script,
+    useBytes = TRUE
+  )
+  html <- system2("node", shQuote(script), stdout = TRUE)
+  Encoding(html) <- "UTF-8"
+  trimws(gsub("\\s+", " ", gsub("<[^>]+>", " ", paste(html, collapse = ""))))
+}
+
 shiny::testServer(server, {
   expected <- network_kpis(network)
   month <- fmt_month_pt(expected$date)
@@ -356,12 +384,18 @@ shiny::testServer(server, {
     identical(options$legend$selectedMode, FALSE),
     "The legend must not hide lines."
   )
-  tooltip <- options$tooltip$formatter
-  check(
-    grepl("Total", tooltip, fixed = TRUE) &&
-      grepl("Sem dados", tooltip, fixed = TRUE),
-    "The tooltip must show the total, and say when a month has no data."
-  )
+  latest_tooltip <- tooltip_text(options, max(network$date))
+  if (!is.null(latest_tooltip)) {
+    check(
+      endsWith(latest_tooltip, paste("Total", fmt_n(expected$value))),
+      "The tooltip must end with the network total, not {latest_tooltip}."
+    )
+    gap_tooltip <- tooltip_text(options, as.Date("2018-08-01"))
+    check(
+      endsWith(gap_tooltip, "Sem dados"),
+      "The tooltip must say when a month has no data, not {gap_tooltip}."
+    )
+  }
 
   # echarts keeps the last overrides when no query matches. An item without a
   # query brings the wide layout back when the chart grows again.
