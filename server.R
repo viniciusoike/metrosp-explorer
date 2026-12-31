@@ -22,6 +22,92 @@ function(input, output, session) {
     nav_select("main_nav", "download")
   })
 
+  ## Overview tab ----
+
+  output$network_kpis <- renderUI({
+    kpis <- network_kpis(network)
+    month <- fmt_month_pt(kpis$date)
+    window_start <- seq(kpis$date, by = "-11 months", length.out = 2)[2]
+
+    div(
+      class = "kpi-grid kpi-grid-4",
+      kpi_card("Transportados no mês", fmt_n(kpis$value), month),
+      kpi_card(
+        "Últimos 12 meses",
+        fmt_n(kpis$sum_12m),
+        paste(fmt_month_pt(window_start), "a", month)
+      ),
+      kpi_card(
+        "Variação anual",
+        fmt_pct(kpis$yoy),
+        paste0("12m até ", month, " vs. anteriores"),
+        tone = kpi_tone(kpis$yoy)
+      ),
+      kpi_card(
+        "Mês vs. 2019",
+        fmt_pct(kpis$vs2019),
+        paste0(
+          month,
+          " vs. ",
+          MONTHS_PT[as.integer(format(kpis$date, "%m"))],
+          "/2019"
+        ),
+        tone = kpi_tone(kpis$vs2019)
+      )
+    )
+  })
+
+  output$network_chart <- renderEcharts4r({
+    # Missing months become empty points, which break the areas. Without them
+    # echarts would join the months on each side of the gap.
+    df <- network |>
+      tidyr::complete(
+        date = seq(min(date), max(date), by = "month"),
+        line_number = LINES
+      ) |>
+      mutate(
+        line_label = factor(
+          unname(line_labels[line_number]),
+          levels = unname(line_labels)
+        )
+      ) |>
+      arrange(line_label, date)
+
+    e <- df |>
+      group_by(line_label) |>
+      e_charts(date) |>
+      # e_area() ignores areaStyle, and its default fades the line colors
+      e_line(
+        value,
+        stack = "network",
+        symbol = "none",
+        lineStyle = list(width = 0.5, color = metro_page),
+        areaStyle = list(opacity = 1)
+      ) |>
+      e_color(unname(line_colors)) |>
+      e_metro_defaults(total = TRUE)
+
+    # In a narrow chart the six names wrap to several rows, over the plot and
+    # its tools. The widths are of the chart, not of the window. The last item
+    # has no query: it restores the wide layout when the chart grows again.
+    layout <- function(top, toolbox) {
+      list(grid = list(top = top), toolbox = list(show = toolbox))
+    }
+    e$x$opts$media <- list(
+      list(query = list(maxWidth = 880), option = layout(72, FALSE)),
+      list(query = list(maxWidth = 280), option = layout(96, FALSE)),
+      list(option = layout(e$x$opts$grid[[1]]$top, TRUE))
+    )
+    e
+  })
+
+  output$dl_network_csv <- downloadHandler(
+    filename = "metrosp-rede-transportados.csv",
+    content = function(file) {
+      readr::write_excel_csv2(network, file)
+    }
+  )
+
   ## Lines tab ----
 
   # The window ends at the last month of the selected lines, not of the network
@@ -213,7 +299,7 @@ function(input, output, session) {
   output$lines_title <- renderText({
     lns <- input$lines_line
     metric_lbl <- if (input$lines_metric == "entrance") {
-      "Embarques"
+      "Entradas"
     } else {
       "Transportados"
     }

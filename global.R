@@ -196,8 +196,10 @@ js_axis_label_compact <- htmlwidgets::JS(
 
 # Tooltip header is "dez/2020" for monthly charts and "05/12/2020" for daily
 # ones. Values mirror fmt_n(); echarts4r ships each point as a [date, value]
-# pair, so the value arrives as a string and needs Number() first.
-js_tooltip_pt_br <- function(date_format = c("month", "day")) {
+# pair, so the value arrives as a string and needs Number() first. `total` adds
+# a last row with the sum of the series, for stacked charts, and replaces the
+# rows with "Sem dados" when no series has a value.
+js_tooltip_pt_br <- function(date_format = c("month", "day"), total = FALSE) {
   date_format <- match.arg(date_format)
   months_js <- paste0("['", paste(MONTHS_PT, collapse = "','"), "']")
   header_js <- switch(
@@ -234,6 +236,14 @@ js_tooltip_pt_br <- function(date_format = c("month", "day")) {
       metro_ink,
       "\">' + header + '</div>';"
     ),
+    if (total) {
+      c(
+        "  var values = params.map(function(p) { return p.value[1]; });",
+        "  if (values.every(function(v) { return v == null; })) {",
+        "    return t + '<div>Sem dados</div>';",
+        "  }"
+      )
+    },
     "  params.forEach(function(p) {",
     "    var v = Array.isArray(p.value) ? p.value[1] : p.value;",
     # band series (e_band2) arrive as [date, lower, upper]; the forecast
@@ -255,6 +265,21 @@ js_tooltip_pt_br <- function(date_format = c("month", "day")) {
     ),
     "    t += '</div>';",
     "  });",
+    if (total) {
+      c(
+        "  var missing = values.some(function(v) { return v == null; });",
+        "  var sum = values.reduce(function(a, v) { return a + Number(v); }, 0);",
+        paste0(
+          "  t += '<div style=\"display:flex;margin-top:4px;padding-top:4px;",
+          "border-top:1px solid ",
+          metro_grid,
+          ";font-weight:600;color:",
+          metro_ink,
+          "\"><span>Total</span><span style=\"margin-left:auto;\">' + ",
+          "(missing ? '—' : fmtN(sum)) + '</span></div>';"
+        )
+      )
+    },
     "  return t;",
     "}"
   )
@@ -265,15 +290,33 @@ js_tooltip_pt_br <- function(date_format = c("month", "day")) {
 # The legend sits at the top: the datazoom slider owns the bottom strip
 # (bottom 8 + height 20), and a bottom legend lands on top of it. Charts with
 # a single series pass legend = FALSE, since the card header already names it.
-e_metro_defaults <- function(e, legend = TRUE, date_format = "month") {
+# Stacked charts pass total = TRUE: the tooltip adds the total, and the legend
+# stops hiding series, so the top of the stack is always that total.
+e_metro_defaults <- function(
+  e,
+  legend = TRUE,
+  date_format = "month",
+  total = FALSE
+) {
   e |>
     e_x_axis(type = "time", axisLabel = list(hideOverlap = TRUE)) |>
     e_y_axis(
       axisLabel = list(formatter = js_axis_label_compact),
       splitLine = list(lineStyle = list(color = metro_grid))
     ) |>
-    e_tooltip(trigger = "axis", formatter = js_tooltip_pt_br(date_format)) |>
-    e_legend(show = legend, top = 0, itemWidth = 14, itemHeight = 8) |>
+    e_tooltip(
+      trigger = "axis",
+      formatter = js_tooltip_pt_br(date_format, total),
+      # the longer tooltip would be cut by the card on phones
+      confine = total
+    ) |>
+    e_legend(
+      show = legend,
+      top = 0,
+      itemWidth = 14,
+      itemHeight = 8,
+      selectedMode = !total
+    ) |>
     e_grid(
       left = 60,
       right = 24,
@@ -684,6 +727,58 @@ trans <- line_transported_monthly |>
   ) |>
   mutate(line_number = as.character(line_number)) |>
   select(date, line_number, value, year)
+
+## Network total (transported, all lines) ----
+# Line 5 has no transported series after Jul 2018. Its entries include
+# transfers, so they stand in for it from Sep 2018 on (viniciusoike/metrosp#75).
+LINE5_ENTRIES_START <- as.Date("2018-09-01")
+# The source covers only part of these months for Line 5
+# (viniciusoike/metrosp#76), and drop_partial_months() can miss them.
+LINE5_PARTIAL_MONTHS <- as.Date(c("2018-08-01", "2019-05-01"))
+
+# Passengers transported by month and line, only for the months in which every
+# line has a value. Summing the lines gives the network total. Takes tables
+# shaped like `ent` and `trans`.
+network_monthly <- function(entries, transported) {
+  line5_entries <- entries |>
+    filter(line_number == "5", date >= LINE5_ENTRIES_START) |>
+    select(date, line_number, entries = value)
+
+  transported |>
+    select(date, line_number, value) |>
+    full_join(line5_entries, by = c("date", "line_number")) |>
+    mutate(value = coalesce(value, entries)) |>
+    filter(
+      !is.na(value),
+      !(line_number == "5" & date %in% LINE5_PARTIAL_MONTHS)
+    ) |>
+    filter(all(LINES %in% line_number), .by = date) |>
+    select(date, line_number, value) |>
+    arrange(date, as.integer(line_number))
+}
+
+# Headline figures of a network_monthly() table. The 12-month sums need every
+# month of their window, and a missing month makes the figure NA.
+network_kpis <- function(network) {
+  monthly <- network |> summarise(value = sum(value), .by = date)
+  value_at <- function(dates) monthly$value[match(dates, monthly$date)]
+
+  latest <- monthly |> slice_max(date, n = 1)
+  months <- seq(latest$date, by = "-1 month", length.out = 24)
+  recent <- sum(value_at(months[1:12]))
+  prior <- sum(value_at(months[13:24]))
+  base_2019 <- value_at(as.Date(format(latest$date, "2019-%m-01")))
+
+  list(
+    date = latest$date,
+    value = latest$value,
+    sum_12m = recent,
+    yoy = (recent / prior - 1) * 100,
+    vs2019 = (latest$value / base_2019 - 1) * 100
+  )
+}
+
+network <- network_monthly(ent, trans)
 
 ## Station transported (monthly weekday average) ----
 sta_avg <- station_transported_monthly |>
@@ -1209,18 +1304,19 @@ sta_daily_years <- sta_daily |>
 
 metric_info <- list(
   entrance = list(
-    label = "Embarques (entrada)",
+    label = "Entradas",
     definition = paste(
-      "Passageiros que entraram pelas catracas das estações da linha no mês.",
-      "Quem faz baldeação vindo de outra linha não conta como nova entrada."
+      "Passageiros que entraram na linha no mês, na contagem de cada operador.",
+      "As Linhas 1, 2, 3 e 15 incluem quem chega da CPTM e das Linhas 4 e 5.",
+      "A Linha 4 conta só as catracas, e a Linha 5 inclui baldeações."
     )
   ),
   transported = list(
     label = "Passageiros transportados",
     definition = paste(
       "Passageiros que viajaram na linha no mês: quem entrou pelas catracas",
-      "mais quem chegou por baldeação de outra linha. A soma de linhas conta",
-      "uma viagem com baldeação mais de uma vez; não é um total único da rede."
+      "mais quem chegou por baldeação de outra linha. A soma das linhas conta",
+      "uma viagem uma vez em cada linha."
     )
   ),
   station = list(
@@ -1338,7 +1434,7 @@ lines_info_box <- function(
         any(lines != "4") &&
         start <= as.Date("2017-07-01")
     ) {
-      "Jul/2017 sem dados de embarque: o METRO não publicou a tabela do mês."
+      "Jul/2017 sem dados de entradas: o METRO não publicou a tabela do mês."
     },
     if (
       metric == "transported" &&
