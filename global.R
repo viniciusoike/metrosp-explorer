@@ -737,6 +737,24 @@ lagging_lines <- function(df) {
 
 LAGGING_LINES <- lagging_lines(ent)
 
+# A series has ended when its last month with data is more than 12 months
+# before the latest month in the same table. A line that lags a few months has
+# not ended.
+series_ended <- function(last, latest) {
+  cutoff <- seq(latest, by = "-12 months", length.out = 2)[2]
+  return(last < cutoff)
+}
+
+# Lines of a monthly table whose series ended, with their last month
+ended_lines <- function(df) {
+  ended <- df |>
+    filter(!is.na(value)) |>
+    summarise(last = max(date), .by = line_number) |>
+    filter(series_ended(last, max(last))) |>
+    arrange(as.integer(line_number))
+  return(ended)
+}
+
 ## Period presets ----
 # The series are monthly, so a day-granular dateInput offered precision the
 # data does not have. These anchor on the last published month of the selected
@@ -997,6 +1015,10 @@ if (!is.null(sf_stations)) {
       },
       .groups = "drop"
     )
+  # The annual change of a station whose series ended is not current, so the
+  # map leaves it uncolored. An interchange follows its shared ref_date.
+  sf_stations_map <- sf_stations_map |>
+    mutate(ended = series_ended(ref_date, last_date(sta_avg)))
   # lon/lat centroid warning is irrelevant at station scale
   sf_stations_map <- suppressWarnings(sf::st_centroid(sf_stations_map))
 

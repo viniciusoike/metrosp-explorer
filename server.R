@@ -89,13 +89,19 @@ function(input, output, session) {
     req(length(lns) > 0)
 
     # full series (not start-date filtered) so KPIs describe the selection,
-    # not the visible window; keep only months every selected line reported
+    # not the visible window; keep only months every selected line reported.
+    # Lines whose series ended leave the totals, unless no other is selected
     base <- if (input$lines_metric == "entrance") ent else trans
+    left_out <- ended_lines(base) |> filter(line_number %in% lns)
+    if (nrow(left_out) == length(lns)) {
+      left_out <- left_out[0, ]
+    }
+    kpi_lines <- setdiff(lns, left_out$line_number)
     monthly <- base |>
-      filter(line_number %in% lns, !is.na(value)) |>
+      filter(line_number %in% kpi_lines, !is.na(value)) |>
       group_by(date) |>
       summarise(value = sum(value), n_lines = n(), .groups = "drop") |>
-      filter(n_lines == length(lns))
+      filter(n_lines == length(kpi_lines))
     req(nrow(monthly) > 0)
 
     latest <- monthly |> slice_max(date, n = 1)
@@ -128,7 +134,7 @@ function(input, output, session) {
     fc <- lines_forecast()
     fc_growth <- if (!is.null(fc)) forecast_growth_interval(monthly, fc)
 
-    div(
+    cards <- div(
       class = if (is.null(fc)) "kpi-grid kpi-grid-4" else "kpi-grid kpi-grid-5",
       kpi_card("Último mês", fmt_n(latest$value), fmt_month_pt(latest$date)),
       kpi_card(
@@ -166,6 +172,26 @@ function(input, output, session) {
             fmt_pct(fc_growth$upper)
           ),
           tone = kpi_tone(fc_growth$point)
+        )
+      }
+    )
+
+    # one block, so the note sits right under the cards
+    div(
+      cards,
+      if (nrow(left_out) > 0) {
+        div(
+          class = "small text-muted px-3 pt-2",
+          paste0(
+            "Totais sem: ",
+            paste0(
+              line_labels[left_out$line_number],
+              " (até ",
+              fmt_month_pt(left_out$last),
+              ")",
+              collapse = ", "
+            )
+          )
         )
       }
     )
@@ -726,7 +752,11 @@ function(input, output, session) {
           map_div_breaks$vs2019,
           map_div_colors
         ),
-        yoy = map_bin_color(df$pct_yoy, map_div_breaks$yoy, map_div_colors)
+        yoy = map_bin_color(
+          if_else(df$ended, NA, df$pct_yoy),
+          map_div_breaks$yoy,
+          map_div_colors
+        )
       )
       # soft ink ring keeps the light ramp steps visible on the pale tiles
       stroke <- metro_ink
