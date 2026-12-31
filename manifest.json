@@ -4492,7 +4492,7 @@
       "checksum": "cba65dfffbac4d36e9bf6f313b90220c"
     },
     "global.R": {
-      "checksum": "cb37eac40d8c6fdd9b02dff6ff02c558"
+      "checksum": "e9013580ad10dfc49e4b5f183b63223b"
     },
     "LICENSE": {
       "checksum": "8c9a2286ab291e54c33e3e793348ce60"
@@ -4504,7 +4504,7 @@
       "checksum": "a5d525107466e920bf00c7c20c90b642"
     },
     "server.R": {
-      "checksum": "f35f7fa2e7943b51a40e9e79a051f182"
+      "checksum": "f2ea1beac1130a2452aea04bd80267de"
     },
     "static/images/screenshot_app.png": {
       "checksum": "e1c43d4af257bf08a93352aee53b7588"
@@ -4516,19 +4516,19 @@
       "checksum": "167ad416b2920ba396d954b79d523e01"
     },
     "tests/download-contract.R": {
-      "checksum": "5f4d109902c83d574bad166a2d9e7554"
+      "checksum": "6120b1a3ebc8e8dabdbf6717c3431b30"
     },
     "tests/forecast.R": {
       "checksum": "3c5f6e2141d0752127c0bebf9ec4fe3a"
     },
     "tests/line-coverage.R": {
-      "checksum": "9ddd76a67bdf1b247d37d9a3dacdedf5"
+      "checksum": "cf55175a267af41b31b5cf3a5a52ed56"
     },
     "tests/station-reactivity.R": {
-      "checksum": "2a5dc4385cba64eed19e22a124b89770"
+      "checksum": "2f35fe83c25146bdf2e743fa998603e1"
     },
     "tests/trend-window.R": {
-      "checksum": "a32aa2b9e273b24e40ac2572ca733083"
+      "checksum": "1f94a400e1253ee6c813b0834c695b85"
     },
     "tools/check-manifest.R": {
       "checksum": "442a01e375c834fc1167533fcafa0cdd"
@@ -4537,7 +4537,7 @@
       "checksum": "847e5bbf3884115aa40556e4538dc10f"
     },
     "ui.R": {
-      "checksum": "34ed5646979faff76d7eff0eadc30341"
+      "checksum": "ab4074eec48d494a991939f4c5b9b130"
     },
     "www/ekio-badge-wordmark.svg": {
       "checksum": "133760a69ec8cb7d37a58f0d6c530fa7"
@@ -4546,7 +4546,7 @@
       "checksum": "0168943dab4074dead73a75942cd27fb"
     },
     "www/styles.css": {
-      "checksum": "a28aef03b7daff5b6662af1c9a09d69a"
+      "checksum": "049f7c3f714e584163af4bf0461366bd"
     }
   },
   "users": null
