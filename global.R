@@ -1539,6 +1539,21 @@ download_card_configs <- list(
   )
 )
 
+# CSV of a chart's data. Without a selection it writes no file, which Shiny
+# answers with a 404. Errors with a selection are left to surface as a 500.
+csv_download <- function(has_selection, filename, data) {
+  downloadHandler(
+    filename = function() {
+      if (has_selection()) filename() else "sem-selecao.csv"
+    },
+    content = function(file) {
+      if (has_selection()) {
+        readr::write_excel_csv2(data(), file)
+      }
+    }
+  )
+}
+
 make_download_card <- function(cfg) {
   info <- dataset_info[[cfg$key]]
   # "Observações", not "Linhas": in this app "linhas" reads as subway lines
