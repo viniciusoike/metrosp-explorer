@@ -1517,17 +1517,16 @@ download_card_configs <- list(
   )
 )
 
-# CSV of a chart's data. A req() that stops for lack of a selection would make
-# Shiny answer with an HTTP 500; writing no file makes it answer 404 instead.
-csv_download <- function(filename, data) {
+# CSV of a chart's data. Without a selection it writes no file, which Shiny
+# answers with a 404. Errors with a selection are left to surface as a 500.
+csv_download <- function(has_selection, filename, data) {
   downloadHandler(
     filename = function() {
-      tryCatch(filename(), shiny.silent.error = function(e) "sem-selecao.csv")
+      if (has_selection()) filename() else "sem-selecao.csv"
     },
     content = function(file) {
-      dat <- tryCatch(data(), shiny.silent.error = function(e) NULL)
-      if (!is.null(dat)) {
-        readr::write_excel_csv2(dat, file)
+      if (has_selection()) {
+        readr::write_excel_csv2(data(), file)
       }
     }
   )

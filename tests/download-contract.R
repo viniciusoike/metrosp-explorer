@@ -134,6 +134,25 @@ expect_no_download <- function(name) {
   )
 }
 
+# Breaks a reactive that the handler reads. Neither an error nor a failed
+# validate() may pass for an empty selection.
+expect_failure <- function(name, server_env, reactive_name) {
+  original <- get(reactive_name, server_env)
+  on.exit(assign(reactive_name, original, server_env))
+  failures <- list(
+    error = function() cli::cli_abort("Injected failure."),
+    validation = function() validate(need(FALSE, "Injected failure."))
+  )
+  for (kind in names(failures)) {
+    assign(reactive_name, failures[[kind]], server_env)
+    status <- request_download(name)$status
+    check(
+      status == 500L,
+      "{.val {name}} must answer 500 to a {kind} in {.fn {reactive_name}}, not {status}."
+    )
+  }
+}
+
 server <- source("server.R", encoding = "UTF-8")$value
 
 shiny::testServer(server, session = session, {
@@ -161,6 +180,8 @@ shiny::testServer(server, session = session, {
     "metrosp-linhas-1-entrance.csv",
     bind_rows(line_1, forecast_line(line_1) |> mutate(line_number = "1"))
   )
+
+  expect_failure("dl_lines_csv", session$env, "lines_data")
 
   session$setInputs(lines_line = NULL)
   expect_message(output, "lines_chart", "Selecione ao menos uma linha.")
@@ -192,6 +213,16 @@ shiny::testServer(server, session = session, {
       arrange(date)
   )
 
+  for (name in c("dl_sta_csv", "dl_sta_daily_csv")) {
+    expect_failure(name, session$env, "selected_station_name")
+  }
+
+  # Until the browser answers a line change, the station is from the old line
+  session$setInputs(sta_line = "1")
+  for (name in c("dl_sta_csv", "dl_sta_daily_csv")) {
+    expect_no_download(name)
+  }
+
   session$setInputs(sta_station = "")
   for (name in c("sta_chart", "sta_daily_chart")) {
     expect_message(output, name, "Selecione uma estação.")
@@ -200,7 +231,7 @@ shiny::testServer(server, session = session, {
     expect_no_download(name)
   }
 
-  # A station without a monthly series has no rows to download
+  # A station without a series still downloads a file, with only the header
   session$setInputs(sta_line = "5")
   session$setInputs(sta_station = "aacd-servidor")
   expect_message(output, "sta_chart", "Sem dados mensais para esta estação.")
@@ -208,6 +239,15 @@ shiny::testServer(server, session = session, {
     "dl_sta_csv",
     "metrosp-estacao-aacd-servidor-transportados-mensal.csv",
     sta_avg[0, ]
+  )
+
+  session$setInputs(sta_line = "4")
+  session$setInputs(sta_station = "republica")
+  session$setInputs(sta_year = NULL)
+  expect_csv(
+    "dl_sta_daily_csv",
+    "metrosp-estacao-república-entradas-diarias-.csv",
+    sta_daily[0, ]
   )
 })
 

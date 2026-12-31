@@ -332,6 +332,7 @@ function(input, output, session) {
   })
 
   output$dl_lines_csv <- csv_download(
+    has_selection = function() length(input$lines_line) > 0,
     filename = function() {
       lns <- paste(input$lines_line, collapse = "-")
       paste0("metrosp-linhas-", lns, "-", input$lines_metric, ".csv")
@@ -669,7 +670,16 @@ function(input, output, session) {
     e |> e_metro_defaults(date_format = "day")
   })
 
+  # After a line change, the old station stays until the browser answers
+  has_station <- reactive({
+    any(
+      stations_by_line$line_number == input$sta_line &
+        stations_by_line$station_id == input$sta_station
+    )
+  })
+
   output$dl_sta_csv <- csv_download(
+    has_selection = has_station,
     filename = function() {
       sta_slug <- gsub(" ", "-", tolower(selected_station_name()))
       paste0("metrosp-estacao-", sta_slug, "-transportados-mensal.csv")
@@ -678,6 +688,7 @@ function(input, output, session) {
   )
 
   output$dl_sta_daily_csv <- csv_download(
+    has_selection = has_station,
     filename = function() {
       sta_slug <- gsub(" ", "-", tolower(selected_station_name()))
       paste0(

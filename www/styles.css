@@ -840,12 +840,6 @@ label,
   background: var(--tint) !important;
 }
 
-/* a chart that shows a message instead of a series has nothing to download;
-   visibility keeps the header height and also blocks clicks and focus */
-.card:has(.htmlwidgets-error) .download-icon {
-  visibility: hidden;
-}
-
 .download-icon i,
 .download-icon svg {
   font-size: 0.95rem;
