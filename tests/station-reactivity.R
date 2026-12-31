@@ -79,4 +79,51 @@ shiny::testServer(server, {
   }
 })
 
+# Daily KPI cards ----
+if (!all(sta_daily$date %in% metrosp::calendar_spo$date)) {
+  cli::cli_abort("The São Paulo calendar must cover every daily date.")
+}
+
+kpi_value <- function(html, label) {
+  pattern <- paste0(label, "</div>\\s*<div class=\"kpi-value\">([^<]*)<")
+  return(regmatches(html, regexec(pattern, html))[[1]][2])
+}
+
+expect_kpi <- function(html, label, expected) {
+  actual <- kpi_value(html, label)
+  if (!identical(actual, expected)) {
+    cli::cli_abort("{label} shows {.val {actual}}, not {.val {expected}}.")
+  }
+}
+
+# 2026-01-01 is a Thursday holiday, followed by a business Friday and a
+# weekend. The calendar ends on 2030-12-31, so the last selection mixes a
+# covered business day with a date that has no calendar entry.
+sta_daily <- tibble(
+  date = as.Date(c(
+    "2026-01-01",
+    "2026-01-02",
+    "2026-01-03",
+    "2026-01-04",
+    "2030-12-30",
+    "2031-01-02"
+  )),
+  line_number = "1",
+  station_id = "ana-rosa",
+  station_name = "Ana Rosa",
+  value = c(1000, 20000, 8000, 6000, 20000, 20000),
+  year = c(2026L, 2026L, 2026L, 2026L, 2031L, 2031L)
+)
+
+shiny::testServer(server, {
+  session$setInputs(sta_line = "1", sta_station = "ana-rosa")
+  session$setInputs(sta_year = "2026")
+  expect_kpi(output$sta_kpis$html, "Média dias úteis", "20,0 mil")
+  expect_kpi(output$sta_kpis$html, "Média fins de semana", "7,0 mil")
+
+  # The uncovered date must not be dropped from the average silently.
+  session$setInputs(sta_year = "2031")
+  expect_kpi(output$sta_kpis$html, "Média dias úteis", "—")
+})
+
 cli::cli_alert_success("Station reactivity contract passed.")
