@@ -75,4 +75,13 @@ shiny::testServer(server, {
   stopifnot(nrow(sta_monthly_data()) == 0L)
 })
 
+# Date labels must not print over each other on narrow screens.
+chart <- fixture |>
+  e_charts(date) |>
+  e_line(value) |>
+  e_metro_defaults()
+if (!isTRUE(chart$x$opts$xAxis[[1]]$axisLabel$hideOverlap)) {
+  cli::cli_abort("The shared date axis must hide overlapping labels.")
+}
+
 cli::cli_alert_success("STL display-window contract passed.")
