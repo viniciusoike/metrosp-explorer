@@ -1,4 +1,7 @@
-source("global.R", encoding = "UTF-8")
+# These checks need a station without a monthly series, which Line 5 has while its
+# transported data ends in Jul 2018.
+source("tests/helper-line5.R", encoding = "UTF-8")
+load_app_with_line5("ended")
 
 tabular <- list(
   line_entries_monthly = line_entries_monthly,

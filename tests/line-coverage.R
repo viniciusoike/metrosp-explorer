@@ -1,7 +1,9 @@
 # Lines 4 and 5 come from a separate source and can end months before the
 # METRO lines. The date stamp, the period presets and the map have to follow
-# each line's own last month.
-source("global.R", encoding = "UTF-8")
+# each line's own last month. Line 5 is loaded with transported data that ends
+# in Jul 2018, the case these checks cover; line5-continued.R covers the other.
+source("tests/helper-line5.R", encoding = "UTF-8")
+load_app_with_line5("ended")
 server <- source("server.R", encoding = "UTF-8")$value
 
 check <- function(ok, message) {
@@ -287,6 +289,14 @@ check(
     as.character(lines_info_box("5", "transported", DATA_MIN, FALSE))
   ),
   "The note on Line 5 must name the last month with data."
+)
+page <- htmltools::renderTags(
+  source("ui.R", encoding = "UTF-8")$value(NULL)
+)$html
+check(
+  grepl("Depois de jul/2018, a Linha 5 usa entradas.", page, fixed = TRUE) &&
+    grepl("a série mensal transportada por estação termina", page),
+  "The screen must say where the Line 5 series ends."
 )
 
 cli::cli_alert_success("Line coverage contract passed.")

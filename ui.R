@@ -161,7 +161,9 @@ function(request) {
         echarts4rOutput("network_chart", height = "100%"),
         div(
           class = "small text-muted px-3 pb-2",
-          "Depois de jul/2018, a Linha 5 usa entradas.",
+          if (line5_ends_at_handover(trans)) {
+            "Depois de jul/2018, a Linha 5 usa entradas."
+          },
           "Quem usa duas linhas conta nas duas.",
           "Os vazios são meses sem dados de alguma linha.",
           if (max(network$date) < max(trans$date)) {
@@ -437,7 +439,8 @@ function(request) {
                 )
               )
             },
-            leafletOutput("map", height = "100%")
+            leafletOutput("map", height = "100%"),
+            uiOutput("map_legend", class = "d-sm-none")
           )
         } else {
           div(
@@ -505,13 +508,22 @@ function(request) {
               ),
               "A aba Download traz as bases completas em vários formatos."
             ),
-            tags$h3(class = "card-subhead", "Links"),
-            tags$ul(
-              tags$li(tags$a(
+            tags$p(
+              "Se os dados deste painel foram úteis, dê uma estrela ao pacote metrosp no GitHub."
+            ),
+            tags$p(
+              tags$a(
                 href = "https://github.com/viniciusoike/metrosp",
                 target = "_blank",
-                "GitHub"
-              )),
+                rel = "noopener",
+                tags$img(
+                  src = "https://img.shields.io/badge/D%C3%AA%20uma%20estrela%20no%20GitHub-%E2%98%85-e3b341?style=for-the-badge&logo=github",
+                  alt = "Dê uma estrela ao pacote metrosp no GitHub"
+                )
+              )
+            ),
+            tags$h3(class = "card-subhead", "Links"),
+            tags$ul(
               tags$li(tags$a(
                 href = "https://viniciusoike.github.io/metrosp/",
                 target = "_blank",
@@ -554,8 +566,8 @@ function(request) {
               tags$li(
                 tags$b("Linha 5: "),
                 paste(
-                  "METRO SP até jul/2018 e Insper Dataverse a partir de",
-                  "ago/2018, conforme a série"
+                  "METRO SP até 3/ago/2018 e Insper Dataverse depois,",
+                  "conforme a série"
                 )
               )
             ),
@@ -578,12 +590,14 @@ function(request) {
                   "e cada operador conta as entradas de um jeito."
                 )
               ),
-              tags$li(
-                paste(
-                  "Linha 5: a série mensal transportada por estação termina",
-                  "em jul/2018; as entradas diárias continuam depois."
+              if (line5_ends_at_handover(sta_avg)) {
+                tags$li(
+                  paste(
+                    "Linha 5: a série mensal transportada por estação termina",
+                    "em jul/2018; as entradas diárias continuam depois."
+                  )
                 )
-              ),
+              },
               tags$li(
                 paste(
                   "Demanda por estação publicada pelo METRO SP em 2017:",

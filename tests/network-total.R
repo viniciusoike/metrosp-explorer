@@ -1,5 +1,5 @@
-# The network total adds up the passengers transported on the six lines. Line 5
-# has no transported series after Jul 2018, so its entries stand in for it.
+# The network total adds up the passengers transported on the six lines. While
+# Line 5 has no transported series after Jul 2018, its entries stand in for it.
 source("global.R", encoding = "UTF-8")
 
 check <- function(ok, message) {
@@ -32,6 +32,7 @@ toy_trans <- toy_table(toy_dates, 10) |>
   dplyr::mutate(
     value = ifelse(line_number == "5" & date == as.Date("2018-08-01"), 1, value)
   )
+toy_trans <- drop_partial_handover(toy_trans, toy_ent)
 toy_net <- network_monthly(toy_ent, toy_trans)
 
 # Value used for each line ----
@@ -78,6 +79,19 @@ check(
     c("2018-08", "2019-05")
   ),
   "Only the months in which Line 5 is partial must be left out."
+)
+
+# A whole Aug 2018 matches the month's entries, unlike the partial one.
+whole_aug <- toy_trans |>
+  dplyr::bind_rows(tibble::tibble(
+    date = as.Date("2018-08-01"),
+    line_number = "5",
+    value = 6.99
+  )) |>
+  drop_partial_handover(toy_ent)
+check(
+  line_value(network_monthly(toy_ent, whole_aug), "5", "2018-08-01") == 6.99,
+  "Aug 2018 must enter the total once Line 5 covers the whole month."
 )
 
 missing_line <- toy_trans |>
@@ -162,8 +176,14 @@ check_published <- function(entries, transported, source) {
     format(net$date, "%Y-%m")
   )
   check(
-    all(c("2018-08", "2019-05") %in% gaps),
-    "{source}: Aug 2018 and May 2019 must be left out."
+    "2019-05" %in% gaps,
+    "{source}: May 2019 must be left out."
+  )
+  # 8.1 million passengers in the whole month, 0.9 million in METRO's part
+  line5_aug <- line_value(transported, "5", "2018-08-01")
+  check(
+    "2018-08" %in% gaps == !any(line5_aug > 8e6),
+    "{source}: Aug 2018 must be left out only while Line 5 is partial."
   )
   # metrosp may fill Mar to May 2020 for Line 15, but no other gap is expected
   check(
@@ -242,10 +262,17 @@ if (!identical(DATA_SOURCE, "rolling")) {
   }
 }
 check_published(ent, trans, DATA_SOURCE_LABEL)
+bundled_entries <- line_totals("line_entries_monthly")
 check_published(
-  line_totals("line_entries_monthly"),
-  line_totals("line_transported_monthly"),
+  bundled_entries,
+  line_totals("line_transported_monthly") |>
+    drop_partial_handover(bundled_entries),
   "Bundled snapshot"
+)
+# METRO's count for Aug 1-3, 2018 alone must not pass for a month of Line 5.
+check(
+  !any(trans$line_number == "5" & trans$value < 2e6),
+  "The Lines tab must not show a partial Aug 2018 for Line 5."
 )
 
 # The app's own table feeds the KPIs with real months.
@@ -390,7 +417,7 @@ shiny::testServer(server, {
       endsWith(latest_tooltip, paste("Total", fmt_n(expected$value))),
       "The tooltip must end with the network total, not {latest_tooltip}."
     )
-    gap_tooltip <- tooltip_text(options, as.Date("2018-08-01"))
+    gap_tooltip <- tooltip_text(options, as.Date("2019-05-01"))
     check(
       endsWith(gap_tooltip, "Sem dados"),
       "The tooltip must say when a month has no data, not {gap_tooltip}."
@@ -445,8 +472,7 @@ page_text <- function() {
 total_end <- paste0("Total até ", fmt_month_pt(max(network$date)), ",")
 page <- page_text()
 check(
-  grepl("Depois de jul/2018, a Linha 5 usa entradas.", page, fixed = TRUE) &&
-    grepl("Quem usa duas linhas conta nas duas.", page, fixed = TRUE),
+  grepl("Quem usa duas linhas conta nas duas.", page, fixed = TRUE),
   "The screen must say what the total counts."
 )
 check(

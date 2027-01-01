@@ -4345,7 +4345,7 @@
       "checksum": "06ff7410c411eb6109f0cd4998c240d2"
     },
     ".github/workflows/app-checks.yaml": {
-      "checksum": "48f9846eded1e2966b56a203b436fa4d"
+      "checksum": "973171918400a9fe3091fc9352d888b7"
     },
     ".omx/logs/omx-2026-10-02.jsonl": {
       "checksum": "6bbc672b7b60caf2ab05ef48a37d4a2a"
@@ -4492,7 +4492,7 @@
       "checksum": "cba65dfffbac4d36e9bf6f313b90220c"
     },
     "global.R": {
-      "checksum": "5362b8995ad69c8ffa8ff94ff5b74848"
+      "checksum": "793cadeae2d2d65008768cb9d085de34"
     },
     "LICENSE": {
       "checksum": "8c9a2286ab291e54c33e3e793348ce60"
@@ -4504,34 +4504,34 @@
       "checksum": "a5d525107466e920bf00c7c20c90b642"
     },
     "server.R": {
-      "checksum": "252ae9dff2ee4e3ffc2d1fda6ccfc3a9"
+      "checksum": "adb2dc7525705644d3c488fafaa676d8"
     },
     "static/images/screenshot_app.png": {
       "checksum": "e1c43d4af257bf08a93352aee53b7588"
     },
     "tests/app-data-boundary.R": {
-      "checksum": "79b57c307332bd04f4393497846f09fe"
+      "checksum": "26dea0a6696283efcceeb9c17952c25f"
     },
     "tests/data-contract.R": {
-      "checksum": "167ad416b2920ba396d954b79d523e01"
+      "checksum": "55400299808234456908811c889172ca"
     },
     "tests/download-contract.R": {
-      "checksum": "6120b1a3ebc8e8dabdbf6717c3431b30"
+      "checksum": "8e394e52713215adf14450f532110ac4"
     },
     "tests/forecast.R": {
-      "checksum": "3c5f6e2141d0752127c0bebf9ec4fe3a"
+      "checksum": "04daec0e4c326371b9e8ea45fe49373f"
     },
     "tests/line-coverage.R": {
-      "checksum": "cf55175a267af41b31b5cf3a5a52ed56"
+      "checksum": "c68a78f30cc3efe7f8d366fa2d4e6dc4"
     },
     "tests/network-total.R": {
-      "checksum": "97e386b606ca8cb43e6380c68f969722"
+      "checksum": "b7480c26a0b39106eadce96db4a293ef"
     },
     "tests/station-reactivity.R": {
-      "checksum": "2f35fe83c25146bdf2e743fa998603e1"
+      "checksum": "d0894fe4a3cc6c395731a2848d81e0d6"
     },
     "tests/trend-window.R": {
-      "checksum": "5c70c3b3524d43be99cc48db8d121aba"
+      "checksum": "d02796ff27b19bf1d2ef2140936f1288"
     },
     "tools/check-manifest.R": {
       "checksum": "442a01e375c834fc1167533fcafa0cdd"
@@ -4540,7 +4540,7 @@
       "checksum": "847e5bbf3884115aa40556e4538dc10f"
     },
     "ui.R": {
-      "checksum": "1147be36c989b1a030edd63e2335c34b"
+      "checksum": "ff17ea638b0c4fc56a912e6c529b1203"
     },
     "www/ekio-badge-wordmark.svg": {
       "checksum": "133760a69ec8cb7d37a58f0d6c530fa7"
@@ -4549,7 +4549,7 @@
       "checksum": "0168943dab4074dead73a75942cd27fb"
     },
     "www/styles.css": {
-      "checksum": "e06bb13e2406de1e84f96b98ee48a732"
+      "checksum": "99c91c480d96243c80cd1309c1dc19b7"
     }
   },
   "users": null

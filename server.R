@@ -827,6 +827,35 @@ function(input, output, session) {
 
   ## Map tab ----
 
+  # Colors, labels and title of the map legend, shared by the Leaflet control
+  # and the one below the map. `year` is only evaluated in Demanda.
+  map_legend_spec <- function(metric, year) {
+    legend <- switch(
+      metric,
+      rede = list(
+        colors = unname(line_colors),
+        labels = unname(line_labels),
+        title = "Linhas"
+      ),
+      demanda = list(
+        colors = c(map_seq_colors, map_na_color),
+        labels = c(map_seq_labels, "sem dados"),
+        title = paste0("Transportados/dia útil (", year, ")")
+      ),
+      vs2019 = list(
+        colors = c(map_div_colors, map_na_color),
+        labels = c(map_div_labels$vs2019, "sem dados"),
+        title = "Últimos 12m vs. 2019"
+      ),
+      yoy = list(
+        colors = c(map_div_colors, map_na_color),
+        labels = c(map_div_labels$yoy, "sem dados"),
+        title = "Últimos 12m vs. anteriores"
+      )
+    )
+    return(legend)
+  }
+
   # Adds markers + legend for the given metric and toggles the line variant.
   # Only additive so it works on both the fresh widget and a leafletProxy;
   # the proxy path clears the "stations" group first (addLegend replaces
@@ -871,29 +900,7 @@ function(input, output, session) {
       m <- m |> showGroup("lines_neutral") |> hideGroup("lines_color")
     }
 
-    leg <- switch(
-      metric,
-      rede = list(
-        colors = unname(line_colors),
-        labels = unname(line_labels),
-        title = "Linhas"
-      ),
-      demanda = list(
-        colors = c(map_seq_colors, map_na_color),
-        labels = c(map_seq_labels, "sem dados"),
-        title = paste0("Transportados/dia útil (", year, ")")
-      ),
-      vs2019 = list(
-        colors = c(map_div_colors, map_na_color),
-        labels = c(map_div_labels$vs2019, "sem dados"),
-        title = "Últimos 12m vs. 2019"
-      ),
-      yoy = list(
-        colors = c(map_div_colors, map_na_color),
-        labels = c(map_div_labels$yoy, "sem dados"),
-        title = "Últimos 12m vs. anteriores"
-      )
-    )
+    leg <- map_legend_spec(metric, year)
 
     # In Demanda mode the tooltip and popup must quote the selected year,
     # otherwise the slider looks inert: bins are coarse, so many fills
@@ -1063,6 +1070,31 @@ function(input, output, session) {
     },
     ignoreInit = TRUE
   )
+
+  # Phones show this legend below the map, where it cannot cover stations; wider
+  # screens keep the Leaflet control (see the map rules in www/styles.css)
+  output$map_legend <- renderUI({
+    req(!is.null(sf_stations_map), input$map_metric)
+    legend <- map_legend_spec(
+      input$map_metric,
+      input$map_year %||% max(MAP_YEARS)
+    )
+    items <- Map(
+      function(color, label) {
+        tags$li(
+          tags$span(class = "map-dot", style = paste0("background:", color)),
+          label
+        )
+      },
+      legend$colors,
+      legend$labels
+    )
+    div(
+      class = "map-legend",
+      div(class = "map-legend-title", legend$title),
+      tags$ul(unname(items))
+    )
+  })
 
   # Fired by the "Ver série" links inside marker popups (via
   # Shiny.setInputValue); links are only rendered for line-stations that

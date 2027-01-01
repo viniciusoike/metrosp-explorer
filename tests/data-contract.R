@@ -115,8 +115,23 @@ check_demand_set <- function(datasets) {
     ,
     drop = FALSE
   ]
-  if (max(line5_monthly$date) != as.Date("2018-07-01")) {
-    cli::cli_abort("Line 5 monthly station coverage must end in July 2018.")
+  line5_last <- max(line5_monthly$date)
+  # Line 5 ends at the handover or continues after it (viniciusoike/metrosp#75).
+  # The bundled line table still has METRO's partial Aug 2018.
+  handover <- as.Date("2018-08-01")
+  continued <- line5_last > handover
+  if (!continued && line5_last != as.Date("2018-07-01")) {
+    cli::cli_abort(
+      "Line 5 monthly station coverage must end in July 2018 or continue."
+    )
+  }
+  if (continued != (max(line4$date[line4$line_number == 5L]) > handover)) {
+    cli::cli_abort(
+      "Line 5 must continue in both transported tables or neither."
+    )
+  }
+  if (continued && as.Date("2019-05-01") %in% line5_monthly$date) {
+    cli::cli_abort("Line 5 must have no transported value for May 2019.")
   }
 }
 
