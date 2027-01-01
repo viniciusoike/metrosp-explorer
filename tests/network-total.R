@@ -476,7 +476,11 @@ check(
   "The screen must say what the total counts."
 )
 check(
-  grepl("Os vazios são meses sem dados de alguma linha.", page, fixed = TRUE),
+  grepl(
+    "Os vazios são meses sem dados completos de alguma linha.",
+    page,
+    fixed = TRUE
+  ),
   "The screen must explain the gaps in the chart."
 )
 check(

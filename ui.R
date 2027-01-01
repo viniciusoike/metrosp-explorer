@@ -52,14 +52,7 @@ function(request) {
         ),
         tags$p(
           class = "home-lede",
-          sprintf(
-            paste0(
-              "Séries mensais por linha, médias por estação e o mapa da rede, ",
-              "de %s a %s."
-            ),
-            fmt_month_pt(DATA_MIN),
-            fmt_month_pt(DATA_MAX)
-          )
+          sprintf("De %s a %s.", fmt_month_pt(DATA_MIN), fmt_month_pt(DATA_MAX))
         ),
         tags$p(
           class = "home-cover",
@@ -165,7 +158,7 @@ function(request) {
             "Depois de jul/2018, a Linha 5 usa entradas."
           },
           "Quem usa duas linhas conta nas duas.",
-          "Os vazios são meses sem dados de alguma linha.",
+          "Os vazios são meses sem dados completos de alguma linha.",
           if (max(network$date) < max(trans$date)) {
             paste0(
               "Total até ",

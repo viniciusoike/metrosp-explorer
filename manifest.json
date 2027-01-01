@@ -4492,7 +4492,7 @@
       "checksum": "cba65dfffbac4d36e9bf6f313b90220c"
     },
     "global.R": {
-      "checksum": "793cadeae2d2d65008768cb9d085de34"
+      "checksum": "53484aafdaaa860835fc38ebe1feca77"
     },
     "LICENSE": {
       "checksum": "8c9a2286ab291e54c33e3e793348ce60"
@@ -4522,10 +4522,10 @@
       "checksum": "04daec0e4c326371b9e8ea45fe49373f"
     },
     "tests/line-coverage.R": {
-      "checksum": "c68a78f30cc3efe7f8d366fa2d4e6dc4"
+      "checksum": "1e66d41ebbdbad06a90abce60cbd5b65"
     },
     "tests/network-total.R": {
-      "checksum": "b7480c26a0b39106eadce96db4a293ef"
+      "checksum": "ca1ab093f6df18a7bf0079f11a4114f5"
     },
     "tests/station-reactivity.R": {
       "checksum": "d0894fe4a3cc6c395731a2848d81e0d6"
@@ -4540,7 +4540,7 @@
       "checksum": "847e5bbf3884115aa40556e4538dc10f"
     },
     "ui.R": {
-      "checksum": "ff17ea638b0c4fc56a912e6c529b1203"
+      "checksum": "6415c7ffb2c81b47c1c886d70712a494"
     },
     "www/ekio-badge-wordmark.svg": {
       "checksum": "133760a69ec8cb7d37a58f0d6c530fa7"

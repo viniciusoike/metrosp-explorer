@@ -1361,11 +1361,7 @@ metric_info <- list(
   )
 )
 
-trend_note <- if (HAS_TRENDSERIES) {
-  "Tendência estimada por decomposição STL robusta (s.window = 13)."
-} else {
-  "Instale o pacote trendseries para habilitar tendência STL."
-}
+trend_note <- "Tendência estimada por decomposição STL robusta (s.window = 13)."
 
 forecast_note <- paste0(
   "Projeção: média de três modelos (STL + ETS, ETS e ARIMA com dias úteis), ",
@@ -1561,10 +1557,7 @@ station_info_box <- function(line, station_id, start, show_trend) {
 dataset_info <- list(
   line_entries_monthly = list(
     label = "Entrada de passageiros por linha (mensal)",
-    desc = paste(
-      "Passageiros entrando nas estações, agregados por linha.",
-      "Inclui todas as métricas, não apenas o total."
-    ),
+    desc = "Passageiros entrando nas estações, agregados por linha.",
     cols = names(line_entries_monthly),
     rows = nrow(line_entries_monthly),
     range = paste(
