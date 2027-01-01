@@ -69,6 +69,10 @@ jobs:
         shell: Rscript {0}
         run: source("tests/line-coverage.R")
 
+      - name: Check network total
+        shell: Rscript {0}
+        run: source("tests/network-total.R")
+
       - name: Check line forecasts
         shell: Rscript {0}
         run: source("tests/forecast.R")

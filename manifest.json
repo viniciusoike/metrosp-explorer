@@ -4345,7 +4345,7 @@
       "checksum": "06ff7410c411eb6109f0cd4998c240d2"
     },
     ".github/workflows/app-checks.yaml": {
-      "checksum": "732cd6dc9144e6ef2ae75c9b44c76653"
+      "checksum": "48f9846eded1e2966b56a203b436fa4d"
     },
     ".omx/logs/omx-2026-10-02.jsonl": {
       "checksum": "6bbc672b7b60caf2ab05ef48a37d4a2a"
@@ -4492,7 +4492,7 @@
       "checksum": "cba65dfffbac4d36e9bf6f313b90220c"
     },
     "global.R": {
-      "checksum": "e9013580ad10dfc49e4b5f183b63223b"
+      "checksum": "897f58b5b460e6ca51cebb09171bf4ba"
     },
     "LICENSE": {
       "checksum": "8c9a2286ab291e54c33e3e793348ce60"
@@ -4504,7 +4504,7 @@
       "checksum": "a5d525107466e920bf00c7c20c90b642"
     },
     "server.R": {
-      "checksum": "f2ea1beac1130a2452aea04bd80267de"
+      "checksum": "252ae9dff2ee4e3ffc2d1fda6ccfc3a9"
     },
     "static/images/screenshot_app.png": {
       "checksum": "e1c43d4af257bf08a93352aee53b7588"
@@ -4524,6 +4524,9 @@
     "tests/line-coverage.R": {
       "checksum": "cf55175a267af41b31b5cf3a5a52ed56"
     },
+    "tests/network-total.R": {
+      "checksum": "97e386b606ca8cb43e6380c68f969722"
+    },
     "tests/station-reactivity.R": {
       "checksum": "2f35fe83c25146bdf2e743fa998603e1"
     },
@@ -4537,7 +4540,7 @@
       "checksum": "847e5bbf3884115aa40556e4538dc10f"
     },
     "ui.R": {
-      "checksum": "ab4074eec48d494a991939f4c5b9b130"
+      "checksum": "1147be36c989b1a030edd63e2335c34b"
     },
     "www/ekio-badge-wordmark.svg": {
       "checksum": "133760a69ec8cb7d37a58f0d6c530fa7"
@@ -4546,7 +4549,7 @@
       "checksum": "0168943dab4074dead73a75942cd27fb"
     },
     "www/styles.css": {
-      "checksum": "049f7c3f714e584163af4bf0461366bd"
+      "checksum": "e06bb13e2406de1e84f96b98ee48a732"
     }
   },
   "users": null

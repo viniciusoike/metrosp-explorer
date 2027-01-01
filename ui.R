@@ -27,9 +27,9 @@ function(request) {
     # dark navbar: light links and a light toggler icon on small screens
     navbar_options = navbar_options(theme = "dark"),
     lang = "pt-BR",
-    # the three chart tabs fill the viewport so the charts scale with the
+    # the four chart tabs fill the viewport so the charts scale with the
     # window; Início, Download and Sobre stay as normal scrolling pages
-    fillable = c("linhas", "estacoes", "mapa"),
+    fillable = c("geral", "linhas", "estacoes", "mapa"),
     header = tags$head(
       tags$link(rel = "stylesheet", href = "styles.css"),
       tags$meta(
@@ -80,7 +80,7 @@ function(request) {
           card_body(
             tags$p(
               class = "small text-muted",
-              "Embarques e transportados por linha, com KPIs e tendência."
+              "Entradas e transportados por linha, com KPIs e tendência."
             ),
             actionLink(
               "go_linhas",
@@ -133,6 +133,48 @@ function(request) {
       )
     ),
 
+    ## Tab: Visão geral ----
+    nav_panel(
+      title = "Visão geral",
+      value = "geral",
+      icon = bs_icon("layers-fill"),
+
+      uiOutput("network_kpis"),
+
+      card(
+        full_screen = TRUE,
+        card_header(
+          class = "d-flex align-items-center justify-content-between gap-2",
+          container = tags$h2,
+          "Passageiros transportados por linha",
+          downloadButton(
+            "dl_network_csv",
+            tagList(
+              bs_icon("download"),
+              tags$span(class = "visually-hidden", "Baixar CSV")
+            ),
+            icon = NULL,
+            class = "btn-sm btn-link p-1 download-icon",
+            title = "Baixar CSV"
+          )
+        ),
+        echarts4rOutput("network_chart", height = "100%"),
+        div(
+          class = "small text-muted px-3 pb-2",
+          "Depois de jul/2018, a Linha 5 usa entradas.",
+          "Quem usa duas linhas conta nas duas.",
+          "Os vazios são meses sem dados de alguma linha.",
+          if (max(network$date) < max(trans$date)) {
+            paste0(
+              "Total até ",
+              fmt_month_pt(max(network$date)),
+              ", último mês das seis linhas."
+            )
+          }
+        )
+      )
+    ),
+
     ## Tab: Linhas ----
     nav_panel(
       title = "Linhas",
@@ -158,7 +200,7 @@ function(request) {
             "lines_metric",
             "Variável",
             choices = c(
-              "Embarques (entrada)" = "entrance",
+              "Entradas" = "entrance",
               "Passageiros transportados" = "transported"
             ),
             selected = "entrance"
@@ -531,8 +573,9 @@ function(request) {
               class = "small text-muted",
               tags$li(
                 paste(
-                  "A soma de passageiros transportados entre linhas conta",
-                  "baldeações mais de uma vez; não é um total único da rede."
+                  "A soma das linhas não dá o número de passageiros únicos:",
+                  "os transportados contam uma viagem uma vez em cada linha,",
+                  "e cada operador conta as entradas de um jeito."
                 )
               ),
               tags$li(

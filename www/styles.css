@@ -267,6 +267,12 @@ h3.card-header {
   color: var(--metro-nav-active);
 }
 
+/* bslib adds 16px between items on top of the link padding, which wraps the
+   navbar into two rows on a 1280px screen */
+.navbar .navbar-nav {
+  column-gap: 4px;
+}
+
 .navbar .navbar-nav .nav-link {
   color: var(--metro-nav-text);
   font-weight: 500;
@@ -674,6 +680,11 @@ label,
 @media (max-width: 575.98px) {
   .echarts4r {
     min-height: 300px;
+  }
+
+  /* room for the three legend rows */
+  #network_chart {
+    min-height: 380px;
   }
 
   #map {
