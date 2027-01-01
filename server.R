@@ -1049,7 +1049,23 @@ function(input, output, session) {
       )
     }
 
-    m
+    # Leaflet keeps an open popup where it was when the map changes size, which
+    # cuts it after a rotation or a switch to full screen. update() does not pan
+    # while another pan is running, so stop that one first.
+    htmlwidgets::onRender(
+      m,
+      "function(el, x) {
+        var map = this;
+        map.on('resize', function() {
+          map.eachLayer(function(layer) {
+            if (layer instanceof L.Popup) {
+              map.stop();
+              layer.update();
+            }
+          });
+        });
+      }"
+    )
   })
 
   # Read the year only in Demanda: the hidden slider keeps animating in the

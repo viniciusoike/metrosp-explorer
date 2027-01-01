@@ -165,6 +165,18 @@ shiny::testServer(server, {
   expect_map_legend(output$map_legend$html, c("Linhas", unname(line_labels)))
 })
 
+# Popups after the map changes size ----
+# Leaflet does not move an open popup when the map shrinks, so the map has to
+# carry its own resize handler. What the handler does needs a browser.
+shiny::testServer(server, {
+  session$setInputs(map_metric = "demanda", map_year = 2018)
+  hooks <- jsonlite::fromJSON(output$map, simplifyVector = FALSE)$jsHooks
+  if (!any(grepl("resize", unlist(hooks), fixed = TRUE))) {
+    cli::cli_abort("The map must reposition an open popup after a resize.")
+  }
+})
+
+# Map legend visibility ----
 # Short screens need this legend too, and a Bootstrap display class would hide it
 # there: www/styles.css decides where it shows
 ui <- source("ui.R", encoding = "UTF-8")$value
