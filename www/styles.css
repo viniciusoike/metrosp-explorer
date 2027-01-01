@@ -687,7 +687,10 @@ label,
     min-height: 380px;
   }
 
+  /* the popup limits below read this height, and Chromium reports 0 when only
+     min-height sets it */
   #map {
+    flex-basis: 360px;
     min-height: 360px;
   }
 
@@ -848,6 +851,44 @@ label,
 
 .map-arrow {
   flex: none;
+}
+
+/* phones: the map is narrower or shorter than a
+   popup, so the popup takes its limits from the map (container units) and
+   scrolls inside. The margins are Leaflet's 5px gap on each side, the popup
+   tip, and the content margins. */
+@media (max-width: 575.98px) {
+  #map {
+    container-type: size;
+  }
+
+  /* Leaflet measures the content and then sets its width inline; max-content
+     keeps the wrapping rows below from shrinking that measure */
+  .leaflet-popup-content {
+    width: max-content;
+    max-width: calc(100cqw - 42px);
+    max-height: calc(100cqh - 58px);
+    overflow-y: auto;
+  }
+
+  .map-popup {
+    min-width: 0;
+  }
+
+  /* a value that does not fit next to its label goes to the line below */
+  .map-popup-row {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .map-popup-row b {
+    margin-left: auto;
+  }
+
+  /* an open popup fills the map, so the zoom buttons would cover its text */
+  .leaflet-container:has(.leaflet-popup) .leaflet-control-zoom {
+    visibility: hidden;
+  }
 }
 
 .leaflet .info.legend {
