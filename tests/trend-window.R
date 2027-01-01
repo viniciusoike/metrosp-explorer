@@ -37,6 +37,13 @@ stopifnot(
   all(is.na(segmented$trend_stl[segmented$date >= dates[100]]))
 )
 
+# A closed line reports zero passengers, which splits the fit like a gap.
+closed <- fixture
+closed$value[is.na(closed$value)] <- 0
+if (!identical(augment_monthly_stl(closed)$trend_stl, segmented$trend_stl)) {
+  cli::cli_abort("The trend must stop where a line was closed.")
+}
+
 shiny::testServer(server, {
   session$setInputs(
     lines_line = "1",

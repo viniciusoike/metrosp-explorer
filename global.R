@@ -429,10 +429,11 @@ if (!HAS_TRENDSERIES) {
   )
 }
 
-# Fit one monthly series without filling official gaps or missing values.
+# Fit one monthly series without filling official gaps or missing values. A
+# month with zero passengers is a closure, so the trend stops there too.
 augment_monthly_stl <- function(dat) {
   dat$trend_stl <- NA_real_
-  rows <- which(is.finite(dat$value))
+  rows <- which(is.finite(dat$value) & dat$value > 0)
   rows <- rows[order(dat$date[rows])]
   if (length(rows) == 0L) {
     return(dat)
@@ -1360,11 +1361,7 @@ metric_info <- list(
   )
 )
 
-trend_note <- if (HAS_TRENDSERIES) {
-  "Tendência estimada por decomposição STL robusta (s.window = 13)."
-} else {
-  "Instale o pacote trendseries para habilitar tendência STL."
-}
+trend_note <- "Tendência estimada por decomposição STL robusta (s.window = 13)."
 
 forecast_note <- paste0(
   "Projeção: média de três modelos (STL + ETS, ETS e ARIMA com dias úteis), ",
@@ -1560,10 +1557,7 @@ station_info_box <- function(line, station_id, start, show_trend) {
 dataset_info <- list(
   line_entries_monthly = list(
     label = "Entrada de passageiros por linha (mensal)",
-    desc = paste(
-      "Passageiros entrando nas estações, agregados por linha.",
-      "Inclui todas as métricas, não apenas o total."
-    ),
+    desc = "Passageiros entrando nas estações, agregados por linha.",
     cols = names(line_entries_monthly),
     rows = nrow(line_entries_monthly),
     range = paste(
