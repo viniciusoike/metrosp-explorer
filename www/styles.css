@@ -691,6 +691,17 @@ label,
     min-height: 360px;
   }
 
+  /* a full-screen card has a fixed height: let the map shrink so the legend
+     below it is not cut */
+  .bslib-card[data-full-screen="true"] #map {
+    min-height: 200px;
+  }
+
+  /* it would cover the stations here; .map-legend below the map replaces it */
+  .leaflet .info.legend {
+    display: none;
+  }
+
   /* the card title wraps instead of cutting the year in the select */
   .header-controls {
     flex-shrink: 0;
@@ -849,6 +860,40 @@ label,
   box-shadow: none;
   border: 1px solid var(--metro-line);
   padding: 10px 12px;
+}
+
+/* phones only: the legend below the map. The right padding keeps the labels
+   clear of the full-screen button that a tap brings up in the card corner */
+.map-legend {
+  padding-right: 28px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--metro-ink-soft);
+}
+
+.map-legend-title {
+  font-weight: 700;
+}
+
+.map-legend ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.map-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+/* same ring as the markers, so the palest step shows on the card */
+.map-legend .map-dot {
+  box-shadow: 0 0 0 1px rgba(var(--metro-ink-rgb), 0.35);
 }
 
 /* ── Download controls ──────────────────────────────────────────────────── */
