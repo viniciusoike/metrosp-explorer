@@ -691,6 +691,12 @@ label,
     min-height: 360px;
   }
 
+  /* a full-screen card has a fixed height: let the map shrink so the legend
+     below it is not cut */
+  .bslib-card[data-full-screen="true"] #map {
+    min-height: 200px;
+  }
+
   /* it would cover the stations here; .map-legend below the map replaces it */
   .leaflet .info.legend {
     display: none;
