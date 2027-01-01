@@ -4525,7 +4525,7 @@
       "checksum": "1e66d41ebbdbad06a90abce60cbd5b65"
     },
     "tests/network-total.R": {
-      "checksum": "931c1d4653983de85299c2c2c5779ba7"
+      "checksum": "f863f418f88e2e50a9fbd6eb9421deda"
     },
     "tests/station-reactivity.R": {
       "checksum": "d0894fe4a3cc6c395731a2848d81e0d6"

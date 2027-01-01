@@ -488,6 +488,17 @@ shiny::testServer(server, {
     )
   )
 })
+# November comes before February in the 12-month window, not in the caption
+network <- network[
+  !network$date %in% as.Date(c("2019-02-01", "2019-11-01")),
+]
+shiny::testServer(server, {
+  check(
+    kpi_cards(output)[4] ==
+      "vs. 2019 | +50,0% | últimos 12m vs. 2019, sem fev, nov",
+    "The card must name every month left out, in calendar order."
+  )
+})
 network <- network[network$date >= as.Date("2024-01-01"), ]
 shiny::testServer(server, {
   check(
