@@ -47,6 +47,19 @@ check(
   "Lines with different last months need their own dates."
 )
 
+# Home page ----
+
+ui <- source("ui.R", encoding = "UTF-8")$value
+page <- gsub("<[^>]+>", " ", htmltools::renderTags(ui(NULL))$html)
+check(
+  grepl(
+    paste0("De ", fmt_month_pt(DATA_MIN), " a ", fmt_month_pt(DATA_MAX), "."),
+    page,
+    fixed = TRUE
+  ),
+  "The home page must show the first and last month of the data."
+)
+
 # Period presets ----
 
 check(
@@ -289,6 +302,14 @@ check(
     as.character(lines_info_box("5", "transported", DATA_MIN, FALSE))
   ),
   "The note on Line 5 must name the last month with data."
+)
+check(
+  grepl(
+    "decomposição STL",
+    as.character(lines_info_box("1", "entrance", DATA_MIN, TRUE)),
+    fixed = TRUE
+  ),
+  "The box must explain the trend when it is on."
 )
 page <- htmltools::renderTags(
   source("ui.R", encoding = "UTF-8")$value(NULL)
