@@ -127,6 +127,44 @@ shiny::testServer(server, {
   }
 })
 
+# Map legend below the map ----
+# Phones hide the legend inside the map and show this one instead. The layout
+# itself needs a browser, so only its content is covered here.
+expect_map_legend <- function(html, expected) {
+  text <- trimws(strsplit(gsub("<[^>]+>", "\n", html), "\n")[[1]])
+  actual <- text[nzchar(text)]
+  if (!identical(actual, expected)) {
+    cli::cli_abort(
+      "The map legend shows {.val {actual}}, not {.val {expected}}."
+    )
+  }
+}
+
+shiny::testServer(server, {
+  session$setInputs(map_metric = "demanda", map_year = 2018)
+  expect_map_legend(
+    output$map_legend$html,
+    c("Transportados/dia útil (2018)", map_seq_labels, "sem dados")
+  )
+  session$setInputs(map_year = 2019)
+  expect_map_legend(
+    output$map_legend$html,
+    c("Transportados/dia útil (2019)", map_seq_labels, "sem dados")
+  )
+  session$setInputs(map_metric = "yoy")
+  expect_map_legend(
+    output$map_legend$html,
+    c("Últimos 12m vs. anteriores", map_div_labels$yoy, "sem dados")
+  )
+  session$setInputs(map_metric = "vs2019")
+  expect_map_legend(
+    output$map_legend$html,
+    c("Últimos 12m vs. 2019", map_div_labels$vs2019, "sem dados")
+  )
+  session$setInputs(map_metric = "rede")
+  expect_map_legend(output$map_legend$html, c("Linhas", unname(line_labels)))
+})
+
 # Daily KPI cards ----
 if (!all(sta_daily$date %in% metrosp::calendar_spo$date)) {
   cli::cli_abort("The São Paulo calendar must cover every daily date.")
