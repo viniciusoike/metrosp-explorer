@@ -756,6 +756,12 @@ trans <- drop_partial_handover(trans, ent)
 # transported series after Jul 2018. Its entries include transfers, so they
 # stand in for it from Sep 2018 on.
 LINE5_ENTRIES_START <- as.Date("2018-09-01")
+
+line5_ends_at_handover <- function(transported) {
+  line5 <- transported$line_number == "5" & !is.na(transported$value)
+  return(max(transported$date[line5]) < LINE5_ENTRIES_START)
+}
+
 # The feed misses one day of May 2019 (viniciusoike/metrosp#76), and
 # drop_partial_months() can miss that.
 LINE5_PARTIAL_MONTH <- as.Date("2019-05-01")
@@ -1397,7 +1403,7 @@ line_source <- function(line, dataset, first, last) {
   if (last < LINE5_ENTRIES_START) {
     return("METRO SP")
   }
-  return("METRO SP até jul/2018, Insper Dataverse depois")
+  return("METRO SP até 3/ago/2018, Insper Dataverse depois")
 }
 
 fmt_span_pt <- function(first, last) {
@@ -1465,7 +1471,7 @@ lines_info_box <- function(
     if (
       metric == "transported" &&
         "5" %in% lines &&
-        "5" %in% ended_lines(trans)$line_number &&
+        line5_ends_at_handover(trans) &&
         start <= LINE5_HANDOVER
     ) {
       "Linha 5: série termina em jul/2018, antes de passar à ViaMobilidade."
@@ -1523,7 +1529,7 @@ station_info_box <- function(line, station_id, start, show_trend) {
     if (
       line == "5" &&
         nrow(monthly) > 0 &&
-        "5" %in% ended_lines(sta_avg)$line_number
+        line5_ends_at_handover(sta_avg)
     ) {
       "A série mensal transportada termina em jul/2018; a série diária de entradas continua depois."
     },

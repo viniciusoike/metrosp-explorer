@@ -161,7 +161,7 @@ function(request) {
         echarts4rOutput("network_chart", height = "100%"),
         div(
           class = "small text-muted px-3 pb-2",
-          if ("5" %in% ended_lines(trans)$line_number) {
+          if (line5_ends_at_handover(trans)) {
             "Depois de jul/2018, a Linha 5 usa entradas."
           },
           "Quem usa duas linhas conta nas duas.",
@@ -556,8 +556,8 @@ function(request) {
               tags$li(
                 tags$b("Linha 5: "),
                 paste(
-                  "METRO SP até jul/2018 e Insper Dataverse a partir de",
-                  "ago/2018, conforme a série"
+                  "METRO SP até 3/ago/2018 e Insper Dataverse depois,",
+                  "conforme a série"
                 )
               )
             ),
@@ -580,7 +580,7 @@ function(request) {
                   "e cada operador conta as entradas de um jeito."
                 )
               ),
-              if ("5" %in% ended_lines(sta_avg)$line_number) {
+              if (line5_ends_at_handover(sta_avg)) {
                 tags$li(
                   paste(
                     "Linha 5: a série mensal transportada por estação termina",

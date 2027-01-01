@@ -13,7 +13,7 @@ check <- function(ok, message) {
 text_of <- function(x) {
   gsub("\\s+", " ", gsub("<[^>]+>", " ", as.character(x)))
 }
-mixed_source <- "METRO SP até jul/2018, Insper Dataverse depois"
+mixed_source <- "METRO SP até 3/ago/2018, Insper Dataverse depois"
 
 # Text ----
 
@@ -45,6 +45,28 @@ check(
     !grepl("METRO SP", new_station, fixed = TRUE),
   "A station opened after the handover comes only from the Dataverse."
 )
+
+# A feed that stops for years leaves Line 5 out of the totals, but its series
+# still did not end at the handover.
+all_trans <- trans
+all_sta_avg <- sta_avg
+trans <- trans[trans$line_number != "5" | trans$date < as.Date("2021-01-01"), ]
+sta_avg <- sta_avg[
+  sta_avg$line_number != "5" | sta_avg$date < as.Date("2021-01-01"),
+]
+stale <- text_of(list(
+  htmltools::renderTags(ui(NULL))$html,
+  lines_info_box("5", "transported", DATA_MIN, FALSE),
+  station_info_box("5", "santo-amaro", DATA_MIN, FALSE)
+))
+check(
+  "5" %in%
+    ended_lines(trans)$line_number &&
+    !any(grepl("termina em jul/2018|Depois de jul/2018", stale)),
+  "A late Line 5 feed must not bring back the Jul 2018 notices."
+)
+trans <- all_trans
+sta_avg <- all_sta_avg
 
 # Totals ----
 

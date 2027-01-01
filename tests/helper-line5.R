@@ -13,6 +13,23 @@ LINE5_AUG_2018 <- c(
   total = 8095670
 )
 
+# In the bundled snapshot each table has only its own source's days of Aug 2018:
+# METRO's three in transported, the Dataverse's 28 in entries.
+LINE5_AUG_2018_METRO <- 876000
+LINE5_AUG_2018_DATAVERSE <- 7219670
+
+# A Line 5 total for Aug 2018, with the other columns copied from `month`.
+handover_total <- function(table, month, value) {
+  row <- table[
+    table$line_number == 5L &
+      table$metric == "total" &
+      table$date == as.Date(month),
+  ]
+  row$date <- as.Date("2018-08-01")
+  row$value <- value
+  return(row)
+}
+
 line5_shape <- function(tables, shape = c("ended", "continued")) {
   shape <- match.arg(shape)
   handover <- as.Date("2018-08-01")
@@ -34,6 +51,14 @@ line5_shape <- function(tables, shape = c("ended", "continued")) {
   is_may <- entries$line_number == 5L & entries$date == as.Date("2019-05-01")
   tables$line_entries_monthly <- entries[!is_aug & !is_may, ]
   if (shape == "ended") {
+    tables$line_transported_monthly <- rbind(
+      tables$line_transported_monthly,
+      handover_total(transported, "2018-07-01", LINE5_AUG_2018_METRO)
+    )
+    tables$line_entries_monthly <- rbind(
+      tables$line_entries_monthly,
+      handover_total(entries, "2018-07-01", LINE5_AUG_2018_DATAVERSE)
+    )
     return(tables)
   }
 
