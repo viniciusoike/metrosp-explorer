@@ -789,23 +789,28 @@ network_monthly <- function(entries, transported) {
 }
 
 # Headline figures of a network_monthly() table. The 12-month sums need every
-# month of their window, and a missing month makes the figure NA.
+# month of their window, and a missing month makes the figure NA. The change
+# from 2019 pairs the last 12 months with the same calendar months of 2019, so
+# a month that 2019 lacks (`skipped_2019`, as month numbers) leaves both sides.
+# A single month would not do: Carnival moves between February and March.
 network_kpis <- function(network) {
   monthly <- network |> summarise(value = sum(value), .by = date)
   value_at <- function(dates) monthly$value[match(dates, monthly$date)]
 
   latest <- monthly |> slice_max(date, n = 1)
   months <- seq(latest$date, by = "-1 month", length.out = 24)
-  recent <- sum(value_at(months[1:12]))
-  prior <- sum(value_at(months[13:24]))
-  base_2019 <- value_at(as.Date(format(latest$date, "2019-%m-01")))
+  recent <- value_at(months[1:12])
+  prior <- value_at(months[13:24])
+  base_2019 <- value_at(as.Date(format(months[1:12], "2019-%m-01")))
+  in_2019 <- !is.na(base_2019)
 
   list(
     date = latest$date,
     value = latest$value,
-    sum_12m = recent,
-    yoy = (recent / prior - 1) * 100,
-    vs2019 = (latest$value / base_2019 - 1) * 100
+    sum_12m = sum(recent),
+    yoy = (sum(recent) / sum(prior) - 1) * 100,
+    vs2019 = (sum(recent[in_2019]) / sum(base_2019[in_2019]) - 1) * 100,
+    skipped_2019 = sort(as.integer(format(months[1:12], "%m"))[!in_2019])
   )
 }
 
