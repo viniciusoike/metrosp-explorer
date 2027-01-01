@@ -1049,7 +1049,25 @@ function(input, output, session) {
       )
     }
 
-    m
+    # Leaflet keeps an open popup where it was when the map changes size, which
+    # cuts it after a rotation or a switch to full screen. update() does not pan
+    # while another pan is running, so stop that one first. A hidden tab shrinks
+    # the map to 0 x 0, and fitting the popup to that would pan the map away.
+    htmlwidgets::onRender(
+      m,
+      "function(el, x) {
+        var map = this;
+        map.on('resize', function(e) {
+          if (!e.newSize.x || !e.newSize.y) return;
+          map.eachLayer(function(layer) {
+            if (layer instanceof L.Popup) {
+              map.stop();
+              layer.update();
+            }
+          });
+        });
+      }"
+    )
   })
 
   # Read the year only in Demanda: the hidden slider keeps animating in the
@@ -1071,7 +1089,7 @@ function(input, output, session) {
     ignoreInit = TRUE
   )
 
-  # Phones show this legend below the map, where it cannot cover stations; wider
+  # Phones show this legend below the map, where it cannot cover stations; larger
   # screens keep the Leaflet control (see the map rules in www/styles.css)
   output$map_legend <- renderUI({
     req(!is.null(sf_stations_map), input$map_metric)

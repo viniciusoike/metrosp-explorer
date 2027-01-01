@@ -4504,7 +4504,7 @@
       "checksum": "a5d525107466e920bf00c7c20c90b642"
     },
     "server.R": {
-      "checksum": "01acd86ee056ec10917a86cd74f7f76c"
+      "checksum": "e640bf0f6958061a180ab71a0973a106"
     },
     "static/images/screenshot_app.png": {
       "checksum": "e1c43d4af257bf08a93352aee53b7588"
@@ -4528,7 +4528,7 @@
       "checksum": "f181183ee9abc36e86fc09331411e23c"
     },
     "tests/station-reactivity.R": {
-      "checksum": "d0894fe4a3cc6c395731a2848d81e0d6"
+      "checksum": "16af4e3eafb4a0934e77f6be31d78fe6"
     },
     "tests/trend-window.R": {
       "checksum": "d02796ff27b19bf1d2ef2140936f1288"
@@ -4540,7 +4540,7 @@
       "checksum": "847e5bbf3884115aa40556e4538dc10f"
     },
     "ui.R": {
-      "checksum": "6415c7ffb2c81b47c1c886d70712a494"
+      "checksum": "c54f31c05fbba5dd63567b8506bac73a"
     },
     "www/ekio-badge-wordmark.svg": {
       "checksum": "133760a69ec8cb7d37a58f0d6c530fa7"
@@ -4549,7 +4549,7 @@
       "checksum": "0168943dab4074dead73a75942cd27fb"
     },
     "www/styles.css": {
-      "checksum": "99c91c480d96243c80cd1309c1dc19b7"
+      "checksum": "c9d23b846d1f3f5ccb6659843547ddd4"
     }
   },
   "users": null
