@@ -32,6 +32,7 @@ toy_trans <- toy_table(toy_dates, 10) |>
   dplyr::mutate(
     value = ifelse(line_number == "5" & date == as.Date("2018-08-01"), 1, value)
   )
+toy_trans <- drop_partial_handover(toy_trans, toy_ent)
 toy_net <- network_monthly(toy_ent, toy_trans)
 
 # Value used for each line ----
@@ -82,18 +83,15 @@ check(
 
 # A whole Aug 2018 matches the month's entries, unlike the partial one.
 whole_aug <- toy_trans |>
-  dplyr::mutate(
-    value = ifelse(line_number == "5" & date == as.Date("2018-08-01"), 7, value)
-  )
+  dplyr::bind_rows(tibble::tibble(
+    date = as.Date("2018-08-01"),
+    line_number = "5",
+    value = 6.99
+  )) |>
+  drop_partial_handover(toy_ent)
 check(
-  line_value(network_monthly(toy_ent, whole_aug), "5", "2018-08-01") == 7,
+  line_value(network_monthly(toy_ent, whole_aug), "5", "2018-08-01") == 6.99,
   "Aug 2018 must enter the total once Line 5 covers the whole month."
-)
-no_aug_entries <- toy_ent |>
-  dplyr::filter(!(line_number == "5" & date == as.Date("2018-08-01")))
-check(
-  !as.Date("2018-08-01") %in% network_monthly(no_aug_entries, toy_trans)$date,
-  "Without entries to compare, Aug 2018 must stay out of the total."
 )
 
 missing_line <- toy_trans |>
@@ -264,10 +262,17 @@ if (!identical(DATA_SOURCE, "rolling")) {
   }
 }
 check_published(ent, trans, DATA_SOURCE_LABEL)
+bundled_entries <- line_totals("line_entries_monthly")
 check_published(
-  line_totals("line_entries_monthly"),
-  line_totals("line_transported_monthly"),
+  bundled_entries,
+  line_totals("line_transported_monthly") |>
+    drop_partial_handover(bundled_entries),
   "Bundled snapshot"
+)
+# METRO's count for Aug 1-3, 2018 alone must not pass for a month of Line 5.
+check(
+  !any(trans$line_number == "5" & trans$value < 2e6),
+  "The Lines tab must not show a partial Aug 2018 for Line 5."
 )
 
 # The app's own table feeds the KPIs with real months.

@@ -16,6 +16,12 @@ LINE5_AUG_2018 <- c(
 line5_shape <- function(tables, shape = c("ended", "continued")) {
   shape <- match.arg(shape)
   handover <- as.Date("2018-08-01")
+  transported <- tables$line_transported_monthly
+  last <- max(transported$date[transported$line_number == 5L])
+  # Once the release itself continues, check the published rows.
+  if (shape == "continued" && last > handover) {
+    return(tables)
+  }
   before <- function(df) df[!(df$line_number == 5L & df$date >= handover), ]
 
   entries <- tables$line_entries_monthly

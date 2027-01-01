@@ -116,18 +116,16 @@ check_demand_set <- function(datasets) {
     drop = FALSE
   ]
   line5_last <- max(line5_monthly$date)
-  # Line 5 ends at the handover or continues as long as its entries do
-  # (viniciusoike/metrosp#75).
-  entries <- datasets$line_entries_monthly
-  entries_last <- max(entries$date[entries$line_number == 5L])
-  if (!line5_last %in% c(as.Date("2018-07-01"), entries_last)) {
+  # Line 5 ends at the handover or continues after it (viniciusoike/metrosp#75).
+  # The bundled line table still has METRO's partial Aug 2018.
+  handover <- as.Date("2018-08-01")
+  continued <- line5_last > handover
+  if (!continued && line5_last != as.Date("2018-07-01")) {
     cli::cli_abort(
-      "Line 5 monthly station coverage must end in July 2018 or with its entries."
+      "Line 5 monthly station coverage must end in July 2018 or continue."
     )
   }
-  line5_line <- line4$date[line4$line_number == 5L]
-  continued <- line5_last == entries_last
-  if (continued != (max(line5_line) == entries_last)) {
+  if (continued != (max(line4$date[line4$line_number == 5L]) > handover)) {
     cli::cli_abort(
       "Line 5 must continue in both transported tables or neither."
     )

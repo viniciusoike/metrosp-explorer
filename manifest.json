@@ -4492,7 +4492,7 @@
       "checksum": "cba65dfffbac4d36e9bf6f313b90220c"
     },
     "global.R": {
-      "checksum": "db1462b24d5a59c05d572eea93491d16"
+      "checksum": "787033776d1e07d733c29196e5508d03"
     },
     "LICENSE": {
       "checksum": "8c9a2286ab291e54c33e3e793348ce60"
@@ -4513,7 +4513,7 @@
       "checksum": "26dea0a6696283efcceeb9c17952c25f"
     },
     "tests/data-contract.R": {
-      "checksum": "cfc44876c6d2a7e6c9de20f7c3f69811"
+      "checksum": "55400299808234456908811c889172ca"
     },
     "tests/download-contract.R": {
       "checksum": "8e394e52713215adf14450f532110ac4"
@@ -4525,7 +4525,7 @@
       "checksum": "c68a78f30cc3efe7f8d366fa2d4e6dc4"
     },
     "tests/network-total.R": {
-      "checksum": "23007d2362995e4327c85ec543cb1a73"
+      "checksum": "b7480c26a0b39106eadce96db4a293ef"
     },
     "tests/station-reactivity.R": {
       "checksum": "2f35fe83c25146bdf2e743fa998603e1"

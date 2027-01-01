@@ -732,6 +732,25 @@ trans <- line_transported_monthly |>
   mutate(line_number = as.character(line_number)) |>
   select(date, line_number, value, year)
 
+# In older tables, METRO's Aug 2018 figure for Line 5 covers only the days
+# before the handover. Line 5 entries include transfers, so in a whole month
+# they match the transported passengers.
+LINE5_HANDOVER <- as.Date("2018-08-01")
+
+drop_partial_handover <- function(transported, entries) {
+  whole <- entries$value[
+    entries$line_number == "5" & entries$date == LINE5_HANDOVER
+  ]
+  transported |>
+    filter(
+      !(line_number == "5" &
+        date == LINE5_HANDOVER &
+        value < 0.5 * sum(whole))
+    )
+}
+
+trans <- drop_partial_handover(trans, ent)
+
 ## Network total (transported, all lines) ----
 # Releases and snapshots from before viniciusoike/metrosp#75 have no Line 5
 # transported series after Jul 2018. Its entries include transfers, so they
@@ -740,36 +759,23 @@ LINE5_ENTRIES_START <- as.Date("2018-09-01")
 # The feed misses one day of May 2019 (viniciusoike/metrosp#76), and
 # drop_partial_months() can miss that.
 LINE5_PARTIAL_MONTH <- as.Date("2019-05-01")
-# In older tables, METRO's Aug 2018 figure covers only the days before the
-# handover. Line 5 entries equal its transported passengers in a whole month, so
-# a lower transported value is a partial one.
-LINE5_HANDOVER <- as.Date("2018-08-01")
 
 # Passengers transported by month and line, only for the months in which every
 # line has a value. Summing the lines gives the network total. Takes tables
 # shaped like `ent` and `trans`.
 network_monthly <- function(entries, transported) {
   line5_entries <- entries |>
-    filter(line_number == "5", date >= LINE5_HANDOVER) |>
+    filter(line_number == "5", date >= LINE5_ENTRIES_START) |>
     select(date, line_number, entries = value)
 
   transported |>
     select(date, line_number, value) |>
     full_join(line5_entries, by = c("date", "line_number")) |>
+    mutate(value = coalesce(value, entries)) |>
     filter(
-      !(line_number == "5" & date == LINE5_PARTIAL_MONTH),
-      !(line_number == "5" &
-        date == LINE5_HANDOVER &
-        (is.na(value) | is.na(entries) | value < entries))
+      !is.na(value),
+      !(line_number == "5" & date == LINE5_PARTIAL_MONTH)
     ) |>
-    mutate(
-      value = if_else(
-        date >= LINE5_ENTRIES_START,
-        coalesce(value, entries),
-        value
-      )
-    ) |>
-    filter(!is.na(value)) |>
     filter(all(LINES %in% line_number), .by = date) |>
     select(date, line_number, value) |>
     arrange(date, as.integer(line_number))
@@ -1342,7 +1348,8 @@ metric_info <- list(
     definition = paste(
       "A série mensal mostra a média de passageiros transportados por dia útil.",
       "A série diária mostra as entradas de cada dia, com a média móvel de",
-      "7 dias em destaque. As duas séries medem conceitos diferentes."
+      "7 dias em destaque. As duas séries medem conceitos diferentes, exceto na",
+      "Linha 5."
     )
   )
 )
@@ -1371,7 +1378,8 @@ line_coverage <- bind_rows(
   group_by(metric, line_number) |>
   summarise(first = min(date), last = max(date), .groups = "drop")
 
-line_source <- function(line, dataset, first = NULL, last = NULL) {
+# Only the Line 5 monthly tables need `first` and `last`.
+line_source <- function(line, dataset, first, last) {
   if (!line %in% c("4", "5")) {
     return("METRO SP")
   }
