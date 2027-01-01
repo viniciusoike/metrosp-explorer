@@ -33,7 +33,8 @@ the data package.
 
 STL uses the full available history within each uninterrupted monthly segment,
 then applies the selected display period. Missing months and values remain
-missing; segments with at most 24 observations have no trend estimate.
+missing. A month with zero passengers, such as a line closure, also ends a
+segment. Segments with at most 24 observations have no trend estimate.
 
 ## Run locally
 
