@@ -439,7 +439,8 @@ function(request) {
                 )
               )
             },
-            leafletOutput("map", height = "100%")
+            leafletOutput("map", height = "100%"),
+            uiOutput("map_legend", class = "d-sm-none")
           )
         } else {
           div(
