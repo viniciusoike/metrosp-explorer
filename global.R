@@ -733,29 +733,43 @@ trans <- line_transported_monthly |>
   select(date, line_number, value, year)
 
 ## Network total (transported, all lines) ----
-# Line 5 has no transported series after Jul 2018. Its entries include
-# transfers, so they stand in for it from Sep 2018 on (viniciusoike/metrosp#75).
+# Releases and snapshots from before viniciusoike/metrosp#75 have no Line 5
+# transported series after Jul 2018. Its entries include transfers, so they
+# stand in for it from Sep 2018 on.
 LINE5_ENTRIES_START <- as.Date("2018-09-01")
-# The source covers only part of these months for Line 5
-# (viniciusoike/metrosp#76), and drop_partial_months() can miss them.
-LINE5_PARTIAL_MONTHS <- as.Date(c("2018-08-01", "2019-05-01"))
+# The feed misses one day of May 2019 (viniciusoike/metrosp#76), and
+# drop_partial_months() can miss that.
+LINE5_PARTIAL_MONTH <- as.Date("2019-05-01")
+# In older tables, METRO's Aug 2018 figure covers only the days before the
+# handover. Line 5 entries equal its transported passengers in a whole month, so
+# a lower transported value is a partial one.
+LINE5_HANDOVER <- as.Date("2018-08-01")
 
 # Passengers transported by month and line, only for the months in which every
 # line has a value. Summing the lines gives the network total. Takes tables
 # shaped like `ent` and `trans`.
 network_monthly <- function(entries, transported) {
   line5_entries <- entries |>
-    filter(line_number == "5", date >= LINE5_ENTRIES_START) |>
+    filter(line_number == "5", date >= LINE5_HANDOVER) |>
     select(date, line_number, entries = value)
 
   transported |>
     select(date, line_number, value) |>
     full_join(line5_entries, by = c("date", "line_number")) |>
-    mutate(value = coalesce(value, entries)) |>
     filter(
-      !is.na(value),
-      !(line_number == "5" & date %in% LINE5_PARTIAL_MONTHS)
+      !(line_number == "5" & date == LINE5_PARTIAL_MONTH),
+      !(line_number == "5" &
+        date == LINE5_HANDOVER &
+        (is.na(value) | is.na(entries) | value < entries))
     ) |>
+    mutate(
+      value = if_else(
+        date >= LINE5_ENTRIES_START,
+        coalesce(value, entries),
+        value
+      )
+    ) |>
+    filter(!is.na(value)) |>
     filter(all(LINES %in% line_number), .by = date) |>
     select(date, line_number, value) |>
     arrange(date, as.integer(line_number))
@@ -1357,7 +1371,7 @@ line_coverage <- bind_rows(
   group_by(metric, line_number) |>
   summarise(first = min(date), last = max(date), .groups = "drop")
 
-line_source <- function(line, dataset, first) {
+line_source <- function(line, dataset, first = NULL, last = NULL) {
   if (!line %in% c("4", "5")) {
     return("METRO SP")
   }
@@ -1369,11 +1383,11 @@ line_source <- function(line, dataset, first) {
   if (dataset == "station_entries_daily") {
     return("Insper Dataverse")
   }
-  if (dataset %in% c("transported", "station_transported_monthly")) {
-    return("METRO SP")
-  }
-  if (!is.null(first) && first >= as.Date("2018-08-01")) {
+  if (first >= LINE5_HANDOVER) {
     return("Insper Dataverse")
+  }
+  if (last < LINE5_ENTRIES_START) {
+    return("METRO SP")
   }
   return("METRO SP até jul/2018, Insper Dataverse depois")
 }
@@ -1426,7 +1440,7 @@ lines_info_box <- function(
     } else {
       c(
         fmt_span_pt(cov$first, cov$last),
-        paste("Origem:", line_source(ln, metric, cov$first))
+        paste("Origem:", line_source(ln, metric, cov$first, cov$last))
       )
     }
     return(info_row(ln, detail))
@@ -1443,7 +1457,8 @@ lines_info_box <- function(
     if (
       metric == "transported" &&
         "5" %in% lines &&
-        start <= as.Date("2018-08-01")
+        "5" %in% ended_lines(trans)$line_number &&
+        start <= LINE5_HANDOVER
     ) {
       "Linha 5: série termina em jul/2018, antes de passar à ViaMobilidade."
     },
@@ -1467,9 +1482,14 @@ station_info_box <- function(line, station_id, start, show_trend) {
 
   sources <- unique(c(
     if (nrow(monthly) > 0) {
-      line_source(line, "station_transported_monthly", min(monthly$date))
+      line_source(
+        line,
+        "station_transported_monthly",
+        min(monthly$date),
+        max(monthly$date)
+      )
     },
-    if (length(years) > 0) line_source(line, "station_entries_daily", NULL)
+    if (length(years) > 0) line_source(line, "station_entries_daily")
   ))
   detail <- c(
     if (nrow(monthly) > 0) {
@@ -1492,7 +1512,11 @@ station_info_box <- function(line, station_id, start, show_trend) {
   }
 
   notes <- c(
-    if (line == "5" && nrow(monthly) > 0) {
+    if (
+      line == "5" &&
+        nrow(monthly) > 0 &&
+        "5" %in% ended_lines(sta_avg)$line_number
+    ) {
       "A série mensal transportada termina em jul/2018; a série diária de entradas continua depois."
     },
     if (

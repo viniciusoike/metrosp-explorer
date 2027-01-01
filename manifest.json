@@ -4345,7 +4345,7 @@
       "checksum": "06ff7410c411eb6109f0cd4998c240d2"
     },
     ".github/workflows/app-checks.yaml": {
-      "checksum": "48f9846eded1e2966b56a203b436fa4d"
+      "checksum": "973171918400a9fe3091fc9352d888b7"
     },
     ".omx/logs/omx-2026-10-02.jsonl": {
       "checksum": "6bbc672b7b60caf2ab05ef48a37d4a2a"
@@ -4492,7 +4492,7 @@
       "checksum": "cba65dfffbac4d36e9bf6f313b90220c"
     },
     "global.R": {
-      "checksum": "897f58b5b460e6ca51cebb09171bf4ba"
+      "checksum": "db1462b24d5a59c05d572eea93491d16"
     },
     "LICENSE": {
       "checksum": "8c9a2286ab291e54c33e3e793348ce60"
@@ -4510,28 +4510,28 @@
       "checksum": "e1c43d4af257bf08a93352aee53b7588"
     },
     "tests/app-data-boundary.R": {
-      "checksum": "79b57c307332bd04f4393497846f09fe"
+      "checksum": "26dea0a6696283efcceeb9c17952c25f"
     },
     "tests/data-contract.R": {
-      "checksum": "167ad416b2920ba396d954b79d523e01"
+      "checksum": "cfc44876c6d2a7e6c9de20f7c3f69811"
     },
     "tests/download-contract.R": {
-      "checksum": "6120b1a3ebc8e8dabdbf6717c3431b30"
+      "checksum": "8e394e52713215adf14450f532110ac4"
     },
     "tests/forecast.R": {
-      "checksum": "3c5f6e2141d0752127c0bebf9ec4fe3a"
+      "checksum": "04daec0e4c326371b9e8ea45fe49373f"
     },
     "tests/line-coverage.R": {
-      "checksum": "cf55175a267af41b31b5cf3a5a52ed56"
+      "checksum": "c68a78f30cc3efe7f8d366fa2d4e6dc4"
     },
     "tests/network-total.R": {
-      "checksum": "97e386b606ca8cb43e6380c68f969722"
+      "checksum": "23007d2362995e4327c85ec543cb1a73"
     },
     "tests/station-reactivity.R": {
       "checksum": "2f35fe83c25146bdf2e743fa998603e1"
     },
     "tests/trend-window.R": {
-      "checksum": "1f94a400e1253ee6c813b0834c695b85"
+      "checksum": "998b6336fae62bb1ca691fc02785667f"
     },
     "tools/check-manifest.R": {
       "checksum": "442a01e375c834fc1167533fcafa0cdd"
@@ -4540,7 +4540,7 @@
       "checksum": "847e5bbf3884115aa40556e4538dc10f"
     },
     "ui.R": {
-      "checksum": "1147be36c989b1a030edd63e2335c34b"
+      "checksum": "fe069f54647a80e1512156eb8ed4e25e"
     },
     "www/ekio-badge-wordmark.svg": {
       "checksum": "133760a69ec8cb7d37a58f0d6c530fa7"

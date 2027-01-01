@@ -1,4 +1,6 @@
-source("global.R", encoding = "UTF-8")
+# Line 5 stations have only daily data while transported ends in Jul 2018.
+source("tests/helper-line5.R", encoding = "UTF-8")
+load_app_with_line5("ended")
 
 calls <- character()
 fake_reader <- function(dataset, source, quiet) {

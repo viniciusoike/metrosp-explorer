@@ -161,7 +161,9 @@ function(request) {
         echarts4rOutput("network_chart", height = "100%"),
         div(
           class = "small text-muted px-3 pb-2",
-          "Depois de jul/2018, a Linha 5 usa entradas.",
+          if ("5" %in% ended_lines(trans)$line_number) {
+            "Depois de jul/2018, a Linha 5 usa entradas."
+          },
           "Quem usa duas linhas conta nas duas.",
           "Os vazios são meses sem dados de alguma linha.",
           if (max(network$date) < max(trans$date)) {
@@ -578,12 +580,14 @@ function(request) {
                   "e cada operador conta as entradas de um jeito."
                 )
               ),
-              tags$li(
-                paste(
-                  "Linha 5: a série mensal transportada por estação termina",
-                  "em jul/2018; as entradas diárias continuam depois."
+              if ("5" %in% ended_lines(sta_avg)$line_number) {
+                tags$li(
+                  paste(
+                    "Linha 5: a série mensal transportada por estação termina",
+                    "em jul/2018; as entradas diárias continuam depois."
+                  )
                 )
-              ),
+              },
               tags$li(
                 paste(
                   "Demanda por estação publicada pelo METRO SP em 2017:",

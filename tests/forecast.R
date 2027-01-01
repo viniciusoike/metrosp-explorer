@@ -63,7 +63,7 @@ expect_true(
   "Series with fewer than {FORECAST_MIN_OBS} months must return NULL."
 )
 expect_true(
-  is.null(forecast_line(trans |> filter(line_number == "5"))),
+  is.null(forecast_line(line_1 |> filter(date < FORECAST_START))),
   "A series with no data after FORECAST_START must return NULL."
 )
 gappy <- line_1 |> filter(date != as.Date("2024-06-01"))
