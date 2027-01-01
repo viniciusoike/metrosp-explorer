@@ -1071,7 +1071,7 @@ function(input, output, session) {
     ignoreInit = TRUE
   )
 
-  # Phones show this legend below the map, where it cannot cover stations; wider
+  # Phones show this legend below the map, where it cannot cover stations; larger
   # screens keep the Leaflet control (see the map rules in www/styles.css)
   output$map_legend <- renderUI({
     req(!is.null(sf_stations_map), input$map_metric)

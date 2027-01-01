@@ -165,6 +165,17 @@ shiny::testServer(server, {
   expect_map_legend(output$map_legend$html, c("Linhas", unname(line_labels)))
 })
 
+# Short screens need this legend too, and a Bootstrap display class would hide it
+# there: www/styles.css decides where it shows
+ui <- source("ui.R", encoding = "UTF-8")$value
+legend_tag <- regmatches(
+  as.character(ui(NULL)),
+  regexpr('<div[^>]*id="map_legend"[^>]*>', as.character(ui(NULL)))
+)
+if (length(legend_tag) != 1L || grepl("\\bd-", legend_tag, perl = TRUE)) {
+  cli::cli_abort("The map legend must not be hidden by a Bootstrap class.")
+}
+
 # Daily KPI cards ----
 if (!all(sta_daily$date %in% metrosp::calendar_spo$date)) {
   cli::cli_abort("The São Paulo calendar must cover every daily date.")

@@ -700,14 +700,31 @@ label,
     min-height: 200px;
   }
 
-  /* it would cover the stations here; .map-legend below the map replaces it */
-  .leaflet .info.legend {
-    display: none;
-  }
-
   /* the card title wraps instead of cutting the year in the select */
   .header-controls {
     flex-shrink: 0;
+  }
+}
+
+/* a phone on its side is wider than bslib's breakpoint but too short to fill:
+   let the page scroll there too, as bslib does on narrow screens */
+@media (min-width: 576px) and (max-height: 499.98px) {
+  .bslib-flow-mobile > .html-fill-item {
+    flex: 0 0 auto;
+  }
+
+  .echarts4r {
+    min-height: 250px;
+  }
+
+  #map {
+    flex-basis: 300px;
+    min-height: 300px;
+  }
+
+  /* keep less of the map below the fold of a full-screen card */
+  .bslib-card[data-full-screen="true"] #map {
+    min-height: 200px;
   }
 }
 
@@ -853,11 +870,11 @@ label,
   flex: none;
 }
 
-/* phones: the map is narrower or shorter than a
+/* phones, upright or on their side: the map is narrower or shorter than a
    popup, so the popup takes its limits from the map (container units) and
    scrolls inside. The margins are Leaflet's 5px gap on each side, the popup
    tip, and the content margins. */
-@media (max-width: 575.98px) {
+@media (max-width: 575.98px), (max-height: 499.98px) {
   #map {
     container-type: size;
   }
@@ -903,7 +920,23 @@ label,
   padding: 10px 12px;
 }
 
-/* phones only: the legend below the map. The right padding keeps the labels
+/* phones, upright or on their side: inside the map the legend would cover
+   stations, so the one below the map replaces it. Exactly one of them shows. */
+#map_legend {
+  display: none;
+}
+
+@media (max-width: 575.98px), (max-height: 499.98px) {
+  #map_legend {
+    display: block;
+  }
+
+  .leaflet .info.legend {
+    display: none;
+  }
+}
+
+/* the legend below the map. The right padding keeps the labels
    clear of the full-screen button that a tap brings up in the card corner */
 .map-legend {
   padding-right: 28px;
