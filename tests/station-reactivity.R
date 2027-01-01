@@ -167,12 +167,54 @@ shiny::testServer(server, {
 
 # Popups after the map changes size ----
 # Leaflet does not move an open popup when the map shrinks, so the map has to
-# carry its own resize handler. What the handler does needs a browser.
+# carry its own resize handler. Shiny also shrinks the map to 0 x 0 when its tab
+# is hidden, and repositioning the popup then would pan the map away. Node runs
+# the handler here with a stand-in for the map. CI must have node; elsewhere the
+# check is skipped with a warning.
+popup_updates <- function(hook, width, height) {
+  script <- withr::local_tempfile(fileext = ".js")
+  writeLines(
+    sprintf(
+      "var L = {Popup: function() {}}, popup = new L.Popup(), updates = 0;
+      popup.update = function() { updates++; };
+      var on = {}, map = {
+        on: function(type, fn) { on[type] = fn; },
+        stop: function() {},
+        eachLayer: function(fn) { fn(popup); fn({}); }
+      };
+      (%s).call({getMap: function() { return map; }}, null, null);
+      on.resize({newSize: {x: %d, y: %d}});
+      console.log(updates);",
+      hook,
+      width,
+      height
+    ),
+    script
+  )
+  as.integer(system2("node", shQuote(script), stdout = TRUE))
+}
+
 shiny::testServer(server, {
   session$setInputs(map_metric = "demanda", map_year = 2018)
   hooks <- jsonlite::fromJSON(output$map, simplifyVector = FALSE)$jsHooks
-  if (!any(grepl("resize", unlist(hooks), fixed = TRUE))) {
+  hook <- Filter(
+    \(x) grepl("resize", x, fixed = TRUE),
+    lapply(hooks$render, \(x) x$code)
+  )
+  if (length(hook) != 1L) {
     cli::cli_abort("The map must reposition an open popup after a resize.")
+  }
+  if (nzchar(Sys.which("node"))) {
+    if (!identical(popup_updates(hook[[1]], 658L, 300L), 1L)) {
+      cli::cli_abort("An open popup must be updated once after a resize.")
+    }
+    if (!identical(popup_updates(hook[[1]], 0L, 0L), 0L)) {
+      cli::cli_abort("Hiding the map tab must not move the map.")
+    }
+  } else if (identical(Sys.getenv("GITHUB_ACTIONS"), "true")) {
+    cli::cli_abort("The popup check needs node.")
+  } else {
+    cli::cli_alert_warning("node not found: the popup was not checked.")
   }
 })
 

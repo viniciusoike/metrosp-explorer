@@ -4504,7 +4504,7 @@
       "checksum": "a5d525107466e920bf00c7c20c90b642"
     },
     "server.R": {
-      "checksum": "5dbe5dab55f378a2c8cfc7c71337a813"
+      "checksum": "5f4c3f1b30d5e933d449459d9e456835"
     },
     "static/images/screenshot_app.png": {
       "checksum": "e1c43d4af257bf08a93352aee53b7588"
@@ -4528,7 +4528,7 @@
       "checksum": "ca1ab093f6df18a7bf0079f11a4114f5"
     },
     "tests/station-reactivity.R": {
-      "checksum": "9626245e99626af8a33b67d97d6507de"
+      "checksum": "16af4e3eafb4a0934e77f6be31d78fe6"
     },
     "tests/trend-window.R": {
       "checksum": "d02796ff27b19bf1d2ef2140936f1288"

@@ -1051,12 +1051,14 @@ function(input, output, session) {
 
     # Leaflet keeps an open popup where it was when the map changes size, which
     # cuts it after a rotation or a switch to full screen. update() does not pan
-    # while another pan is running, so stop that one first.
+    # while another pan is running, so stop that one first. A hidden tab shrinks
+    # the map to 0 x 0, and fitting the popup to that would pan the map away.
     htmlwidgets::onRender(
       m,
       "function(el, x) {
         var map = this;
-        map.on('resize', function() {
+        map.on('resize', function(e) {
+          if (!e.newSize.x || !e.newSize.y) return;
           map.eachLayer(function(layer) {
             if (layer instanceof L.Popup) {
               map.stop();
