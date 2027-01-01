@@ -4492,7 +4492,7 @@
       "checksum": "cba65dfffbac4d36e9bf6f313b90220c"
     },
     "global.R": {
-      "checksum": "53484aafdaaa860835fc38ebe1feca77"
+      "checksum": "2afcf85b0b686147a54ef4c1dc82cdfd"
     },
     "LICENSE": {
       "checksum": "8c9a2286ab291e54c33e3e793348ce60"
@@ -4504,7 +4504,7 @@
       "checksum": "a5d525107466e920bf00c7c20c90b642"
     },
     "server.R": {
-      "checksum": "5f4c3f1b30d5e933d449459d9e456835"
+      "checksum": "e640bf0f6958061a180ab71a0973a106"
     },
     "static/images/screenshot_app.png": {
       "checksum": "e1c43d4af257bf08a93352aee53b7588"
@@ -4525,7 +4525,7 @@
       "checksum": "1e66d41ebbdbad06a90abce60cbd5b65"
     },
     "tests/network-total.R": {
-      "checksum": "ca1ab093f6df18a7bf0079f11a4114f5"
+      "checksum": "f181183ee9abc36e86fc09331411e23c"
     },
     "tests/station-reactivity.R": {
       "checksum": "16af4e3eafb4a0934e77f6be31d78fe6"

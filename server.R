@@ -28,6 +28,7 @@ function(input, output, session) {
     kpis <- network_kpis(network)
     month <- fmt_month_pt(kpis$date)
     window_start <- seq(kpis$date, by = "-11 months", length.out = 2)[2]
+    skipped <- if (!is.na(kpis$vs2019)) MONTHS_PT[kpis$skipped_2019]
 
     div(
       class = "kpi-grid kpi-grid-4",
@@ -44,13 +45,12 @@ function(input, output, session) {
         tone = kpi_tone(kpis$yoy)
       ),
       kpi_card(
-        "Mês vs. 2019",
+        "vs. 2019",
         fmt_pct(kpis$vs2019),
         paste0(
-          month,
-          " vs. ",
-          MONTHS_PT[as.integer(format(kpis$date, "%m"))],
-          "/2019"
+          "últimos 12m vs. 2019",
+          if (length(skipped) > 0) ", sem ",
+          paste(skipped, collapse = ", ")
         ),
         tone = kpi_tone(kpis$vs2019)
       )

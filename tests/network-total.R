@@ -135,11 +135,31 @@ check(
   near(kpis$yoy, 25),
   "The annual change compares the last 12 months with the 12 before."
 )
-check(near(kpis$vs2019, 50), "The 2019 base must be the same month of 2019.")
+check(
+  near(kpis$vs2019, 50) && length(kpis$skipped_2019) == 0,
+  "The 2019 change compares the last 12 months with the whole of 2019."
+)
+
+# One month out of line in each period, so that a change in only the latest
+# month or a month left out of one side alone gives another figure.
+uneven <- kpi_net |>
+  dplyr::mutate(
+    value = dplyr::case_when(
+      date == as.Date("2026-03-01") ~ 300,
+      date == as.Date("2025-05-01") ~ 900,
+      .default = value
+    )
+  )
+may_gap <- network_kpis(uneven[uneven$date != as.Date("2019-05-01"), ])
+check(
+  near(may_gap$vs2019, ((10 * 150 + 300) / (11 * 100) - 1) * 100) &&
+    identical(may_gap$skipped_2019, 5L),
+  "A month missing in 2019 must leave both sides of the comparison."
+)
 
 gap <- network_kpis(without("2025-08-01"))
 check(
-  is.na(gap$sum_12m) && is.na(gap$yoy) && near(gap$vs2019, 50),
+  is.na(gap$sum_12m) && is.na(gap$yoy) && is.na(gap$vs2019),
   "A gap in the last 12 months must leave no 12-month figure."
 )
 prior_gap <- network_kpis(without("2024-08-01"))
@@ -147,10 +167,10 @@ check(
   near(prior_gap$sum_12m, 12 * 6 * 150) && is.na(prior_gap$yoy),
   "A gap in the 12 months before must leave no annual change."
 )
-no_base <- network_kpis(without("2019-03-01"))
+no_base <- network_kpis(kpi_net[kpi_net$date >= as.Date("2024-01-01"), ])
 check(
   is.na(no_base$vs2019) && near(no_base$yoy, 25),
-  "Without the same month of 2019 there is no change to show."
+  "Without 2019 there is no change to show."
 )
 
 # Published data ----
@@ -289,6 +309,18 @@ check(
   near(app_kpis$sum_12m, sum(last_12$value)),
   "The last 12 months must equal the sum of their lines."
 )
+in_2019 <- network[format(network$date, "%Y") == "2019", ]
+same_months <- last_12[
+  format(last_12$date, "%m") %in% format(in_2019$date, "%m"),
+]
+check(
+  near(
+    app_kpis$vs2019,
+    (sum(same_months$value) / sum(in_2019$value) - 1) * 100
+  ) &&
+    identical(app_kpis$skipped_2019, 5L),
+  "The 2019 change must compare the same months, without May."
+)
 
 # Screen ----
 
@@ -369,9 +401,9 @@ shiny::testServer(server, {
         sep = " | "
       ),
       paste(
-        "Mês vs. 2019",
+        "vs. 2019",
         fmt_pct(expected$vs2019),
-        paste0(month, " vs. ", sub("/.*", "/2019", month)),
+        "últimos 12m vs. 2019, sem mai",
         sep = " | "
       )
     )
@@ -452,15 +484,26 @@ shiny::testServer(server, {
       "Transportados no mês | 90,0 mi | mar/2026",
       "Últimos 12 meses | 1,08 bi | abr/2025 a mar/2026",
       "Variação anual | +25,0% | 12m até mar/2026 vs. anteriores",
-      "Mês vs. 2019 | +50,0% | mar/2026 vs. mar/2019"
+      "vs. 2019 | +50,0% | últimos 12m vs. 2019"
     )
   )
 })
-network <- network[network$date != as.Date("2019-03-01"), ]
+# The window runs back from March, so it reaches October before May
+network <- network[
+  !network$date %in% as.Date(c("2019-05-01", "2019-10-01")),
+]
 shiny::testServer(server, {
   check(
-    kpi_cards(output)[4] == "Mês vs. 2019 | — | mar/2026 vs. mar/2019",
-    "Without the same month of 2019 the card must show a dash."
+    kpi_cards(output)[4] ==
+      "vs. 2019 | +50,0% | últimos 12m vs. 2019, sem mai, out",
+    "The card must name every month left out, in calendar order."
+  )
+})
+network <- network[network$date >= as.Date("2024-01-01"), ]
+shiny::testServer(server, {
+  check(
+    kpi_cards(output)[4] == "vs. 2019 | — | últimos 12m vs. 2019",
+    "Without 2019 the card must show a dash."
   )
 })
 network <- app_network
