@@ -4492,13 +4492,13 @@
       "checksum": "cba65dfffbac4d36e9bf6f313b90220c"
     },
     "global.R": {
-      "checksum": "442601fe17633c0116ad3e998440726f"
+      "checksum": "793cadeae2d2d65008768cb9d085de34"
     },
     "LICENSE": {
       "checksum": "8c9a2286ab291e54c33e3e793348ce60"
     },
     "README.md": {
-      "checksum": "3d0b4f434776fde3c4a8137080c2ec88"
+      "checksum": "eeb0444a1daebc202d290394d4d05d80"
     },
     "renv.lock": {
       "checksum": "a5d525107466e920bf00c7c20c90b642"
@@ -4531,7 +4531,7 @@
       "checksum": "d0894fe4a3cc6c395731a2848d81e0d6"
     },
     "tests/trend-window.R": {
-      "checksum": "998b6336fae62bb1ca691fc02785667f"
+      "checksum": "d02796ff27b19bf1d2ef2140936f1288"
     },
     "tools/check-manifest.R": {
       "checksum": "442a01e375c834fc1167533fcafa0cdd"

@@ -429,10 +429,11 @@ if (!HAS_TRENDSERIES) {
   )
 }
 
-# Fit one monthly series without filling official gaps or missing values.
+# Fit one monthly series without filling official gaps or missing values. A
+# month with zero passengers is a closure, so the trend stops there too.
 augment_monthly_stl <- function(dat) {
   dat$trend_stl <- NA_real_
-  rows <- which(is.finite(dat$value))
+  rows <- which(is.finite(dat$value) & dat$value > 0)
   rows <- rows[order(dat$date[rows])]
   if (length(rows) == 0L) {
     return(dat)
